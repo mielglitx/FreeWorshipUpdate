@@ -15,6 +15,7 @@
     "electron:dev": "concurrently -k \"vite --host --port 5173\" \"wait-on http://localhost:5173 && electron .\"",
     "windows:start": "npm run build && electron .",
     "windows:installer": "npm run build && electron-builder --win",
+    "android:sync": "npm run build && npx cap sync android",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host"
   },

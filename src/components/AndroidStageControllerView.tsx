@@ -85,9 +85,11 @@ function getRemoteRuntimeInfo(): RemoteRuntimeInfo {
       headerSubtitle: 'Dedicated 3rd Monitor & Projector Controller',
     };
   }
-  const metaEnv = (import.meta as unknown as { env?: Record<string, string> }).env;
+  const cap = (window as any).Capacitor;
   const isNativeAndroid = Boolean(
-    (window as any).Capacitor?.isNativePlatform?.() || metaEnv?.VITE_APP_TARGET === 'android'
+    cap?.isNativePlatform?.() ||
+      cap?.getPlatform?.() === 'android' ||
+      (import.meta as any).env?.VITE_APP_TARGET === 'android'
   );
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
   const isIos =
@@ -381,7 +383,7 @@ export const AndroidStageControllerView: React.FC = () => {
   const [showAndroidLiveTour, setShowAndroidLiveTour] = useState(false);
   const [showBrowserPermissionsModal, setShowBrowserPermissionsModal] = useState(false);
   const [wakeLockActive, setWakeLockActive] = useState(false);
-  const [wakeLockWanted, setWakeLockWanted] = useState<boolean>(runtimeInfo.isBrowserMode);
+  const [wakeLockWanted, setWakeLockWanted] = useState<boolean>(true);
   const wakeLockSentinelRef = useRef<any>(null);
   const wakeLockSupported =
     typeof navigator !== 'undefined' && 'wakeLock' in navigator;
@@ -413,7 +415,7 @@ export const AndroidStageControllerView: React.FC = () => {
   };
 
   useEffect(() => {
-    if (!runtimeInfo.isBrowserMode || !wakeLockWanted || !wakeLockSupported) return;
+    if (!wakeLockWanted || !wakeLockSupported) return;
     requestScreenWakeLock(true);
     const handleVisibilityOrTap = () => {
       if (document.visibilityState === 'visible' && wakeLockWanted) {
@@ -426,7 +428,7 @@ export const AndroidStageControllerView: React.FC = () => {
       document.removeEventListener('visibilitychange', handleVisibilityOrTap);
       window.removeEventListener('pointerdown', handleVisibilityOrTap);
     };
-  }, [runtimeInfo.isBrowserMode, wakeLockWanted, wakeLockSupported]);
+  }, [wakeLockWanted, wakeLockSupported]);
 
   const handleToggleWakeLock = async () => {
     if (wakeLockActive && wakeLockSentinelRef.current) {
@@ -1039,7 +1041,7 @@ export const AndroidStageControllerView: React.FC = () => {
             data-tour="and-browser-permissions"
             className="flex items-center gap-1.5 ml-auto flex-wrap"
           >
-            {runtimeInfo.isBrowserMode && wakeLockSupported && (
+            {wakeLockSupported && (
               <button
                 type="button"
                 onClick={handleToggleWakeLock}
@@ -1059,21 +1061,19 @@ export const AndroidStageControllerView: React.FC = () => {
               </button>
             )}
 
-            {runtimeInfo.isBrowserMode && (
-              <button
-                type="button"
-                onClick={() => setShowBrowserPermissionsModal(true)}
-                className={`flex items-center gap-1 px-2.5 py-1.5 border text-[10px] font-bold transition ${
-                  isConnected
-                    ? 'bg-sky-500/15 hover:bg-sky-500/25 border-sky-500/40 text-sky-300'
-                    : 'bg-amber-500/20 hover:bg-amber-500/30 border-amber-500/50 text-amber-300 animate-pulse'
-                }`}
-                title="View required Apple / Browser Local Network & Screen Awake permissions"
-              >
-                <ShieldCheck className="w-3 h-3" />
-                <span>Permissions</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setShowBrowserPermissionsModal(true)}
+              className={`flex items-center gap-1 px-2.5 py-1.5 border text-[10px] font-bold transition ${
+                isConnected
+                  ? 'bg-sky-500/15 hover:bg-sky-500/25 border-sky-500/40 text-sky-300'
+                  : 'bg-amber-500/20 hover:bg-amber-500/30 border-amber-500/50 text-amber-300 animate-pulse'
+              }`}
+              title="View required Local Network & Screen Awake permissions"
+            >
+              <ShieldCheck className="w-3 h-3" />
+              <span>Permissions</span>
+            </button>
 
             <button
               onClick={() => {

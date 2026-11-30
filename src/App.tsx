@@ -196,16 +196,45 @@ interface PendingDeleteState {
 
 export function App() {
   // Check if this window is an external output display (?view=projector | stage | stream | android)
-  // OR if packaged inside the dedicated Android 3rd-Monitor + Controller APK
+  // OR if packaged inside the dedicated Android 3rd-Monitor + Controller APK / Web Controller
   const viewMode = useMemo(() => {
-    const metaEnv = (import.meta as unknown as { env?: Record<string, string> }).env;
-    if (metaEnv?.VITE_APP_TARGET === 'android') {
+    const cap = typeof window !== 'undefined' ? (window as any).Capacitor : undefined;
+    if (
+      cap?.isNativePlatform?.() ||
+      cap?.getPlatform?.() === 'android' ||
+      cap?.getPlatform?.() === 'ios'
+    ) {
+      return 'android';
+    }
+    if ((import.meta as any).env?.VITE_APP_TARGET === 'android') {
       return 'android';
     }
     const params = new URLSearchParams(window.location.search);
     const v = params.get('view');
     if (v === 'android') return 'android';
     if (v === 'projector' || v === 'stage' || v === 'stream') return v;
+
+    const cleanPath = (window.location.pathname || '/').replace(/\/+$/, '').toLowerCase();
+    if (
+      cleanPath === '/remote' ||
+      cleanPath === '/apple' ||
+      cleanPath === '/ios' ||
+      cleanPath === '/controller' ||
+      cleanPath === '/stage' ||
+      cleanPath === '/stage-only' ||
+      cleanPath === '/band'
+    ) {
+      return 'android';
+    }
+
+    const isDesktopElectron = Boolean(
+      typeof window !== 'undefined' && window.freeworshipDesktop
+    );
+    const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+    if (!isDesktopElectron && /Android|iPhone|iPad|iPod/i.test(ua)) {
+      return 'android';
+    }
+
     return 'operator';
   }, []);
 
