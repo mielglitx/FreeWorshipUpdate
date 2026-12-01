@@ -18,15 +18,15 @@ import {
   AlertCircle,
 } from 'lucide-react';
 
-export const APP_VERSION = '1.1.9';
-export const APP_RELEASE_DATE = 'November 26, 2026';
+export const APP_VERSION = '1.1.10';
+export const APP_RELEASE_DATE = 'December 1, 2026';
 export const GITHUB_UPDATE_REPO = 'https://github.com/mielglitx/FreeWorshipUpdate';
 export const GITHUB_RELEASES_API =
   'https://api.github.com/repos/mielglitx/FreeWorshipUpdate/releases/latest';
 export const GITHUB_RAW_UPDATES_URL =
   'https://raw.githubusercontent.com/mielglitx/FreeWorshipUpdate/main/updates.json';
 export const GITHUB_RAW_APK_URL =
-  'https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.9/FreeWorship-StageController.apk';
+  'https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.10/FreeWorship-StageController.apk';
 
 /**
  * Semver comparison: returns true ONLY if remoteVersion is strictly greater than currentVersion.
@@ -58,6 +58,19 @@ export interface ChangelogItem {
 }
 
 export const APP_CHANGELOG: ChangelogItem[] = [
+  {
+    version: '1.1.10',
+    date: 'December 1, 2026',
+    platform: 'Windows Desktop, Android & Apple Browser',
+    title: 'Android 3rd Monitor Web Controller Fix, 2nd Screen Info & Escape Shortcut, Resolution Adapter & 41 Hymns',
+    highlights: [
+      'Android 3rd Monitor UI Restored: Fixed native Capacitor routing so the Android APK launches directly into the 3rd Monitor & Web Controller interface with Keep Screen Awake and Permissions parity.',
+      '2nd Screen Composer, Card Counts & Safe Escape: Displays writer/composer and verse/chorus/other card counts underneath the title on Screen 2, plus a global Ctrl+Shift+2 (and single-screen Esc) disable shortcut.',
+      'Screen Resolution Auto-Adapter & Workflow: Fixed 1920x1080 clipping across 11 resolution presets, added preview-first Schedule clicking (double-click to go live), and aligned Preview/Live bottom monitors.',
+      'Worship Team Pro Tools: Added Chord Transposition + Capo calculator, Stage BPM Pulse, CCLI Report logger/export, Web MIDI foot-pedal triggers, and Remote Operator PIN lock.',
+      '41 Classic Hymns, 10 Themed Motion Loops & Smart Title Case: Expanded the built-in hymn library, fixed song title capitalizations, added smart Title Case preserving custom caps (GOD, LORD), and added 10 Worship/Praise/Glory/Holiness/Salvation motion loops.',
+    ],
+  },
   {
     version: '1.1.9',
     date: 'November 26, 2026',

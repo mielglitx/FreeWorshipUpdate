@@ -1,27 +1,40 @@
 {
-  "version": "1.1.9",
-  "releaseDate": "November 26, 2026",
+  "version": "1.1.10",
+  "releaseDate": "December 1, 2026",
   "author": "Amiel Yalung",
   "repository": "https://github.com/mielglitx/FreeWorshipUpdate",
   "windows": {
-    "version": "1.1.9",
-    "releaseDate": "November 26, 2026",
+    "version": "1.1.10",
+    "releaseDate": "December 1, 2026",
     "appName": "FreeWorship Studio (Windows)",
-    "downloadUrl": "https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.9/FreeWorship-Studio-Setup-1.1.9.exe",
+    "downloadUrl": "https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.10/FreeWorship-Studio-Setup-1.1.10.exe",
     "portableUrl": "https://github.com/mielglitx/FreeWorshipUpdate/releases",
-    "fileName": "FreeWorship Studio-Setup-1.1.9.exe",
-    "notes": "v1.1.9 update: Apple / Browser Web Remote QR + built-in LAN web server, browser/firewall permissions & Keep Screen Awake, Export as PowerPoint (.pptx), continuous 66-book Bible lookup, and 7 new voice-guided live topic tours."
+    "fileName": "FreeWorship Studio-Setup-1.1.10.exe",
+    "notes": "v1.1.10 update: Android 3rd Monitor Web Controller fix, 2nd Screen composer/card counts & Ctrl+Shift+2 disable shortcut, resolution auto-adapter, preview-first schedule, chord transposition/BPM/CCLI/MIDI/PIN tools, 41 classic hymns, smart title casing, and 10 themed motion loops."
   },
   "android": {
-    "version": "1.1.9",
-    "releaseDate": "November 26, 2026",
+    "version": "1.1.10",
+    "releaseDate": "December 1, 2026",
     "appName": "FreeWorship Android Remote & 3rd Monitor",
-    "downloadUrl": "https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.9/FreeWorship-StageController.apk",
+    "downloadUrl": "https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.10/FreeWorship-StageController.apk",
     "fallbackDownloadUrl": "https://github.com/mielglitx/FreeWorshipUpdate/raw/main/FreeWorship-StageController.apk",
     "fileName": "FreeWorship-StageController.apk",
-    "notes": "v1.1.9 update: Continuous 66-book Bible lookup with OT-then-NT autocomplete & jump-highlight, unified Add Song / Bible controls, dynamic client sync, and Safari Permissions / Keep Screen Awake tour guide."
+    "notes": "v1.1.10 update: Restores the native Android 3rd Monitor & Web Controller UI (fixes desktop view fallback), adds Keep Screen Awake & Permissions header parity, Chord Transposition/Capo, Stage BPM Pulse, and Operator PIN unlock."
   },
   "changelog": [
+    {
+      "version": "1.1.10",
+      "date": "December 1, 2026",
+      "platform": "Windows Desktop, Android & Apple Browser",
+      "title": "Android 3rd Monitor Fix, 2nd Screen Info & Escape Shortcut, Resolution Adapter, Pro Tools & 41 Hymns",
+      "highlights": [
+        "Android 3rd Monitor UI Restored: Native Capacitor APK now launches directly into the 3rd Monitor & Web Controller view with Keep Screen Awake and Permissions parity.",
+        "2nd Screen Composer, Card Counts & Safe Exit: Shows writer/composer and verse/chorus/other card counts underneath the title on Screen 2, plus global Ctrl+Shift+2 (and single-screen Esc) disable shortcut.",
+        "Resolution Auto-Adapter & Schedule Workflow: Eliminated 1920x1080 clipping across 11 presets, enabled preview-first Schedule selection (double-click to go live), and aligned Preview/Live bottom monitors.",
+        "Worship Team Pro Tools: Added Chord Transposition + Capo calculator, Stage BPM Pulse, CCLI logger & CSV export, Web MIDI foot-pedal triggers, and Remote Operator PIN lock.",
+        "41 Classic Hymns, Smart Title Case & 10 Motion Loops: Added 41 public-domain hymns, fixed song title capitalizations, added smart Title Case preserving custom caps (GOD, LORD), and added 10 themed motion loops."
+      ]
+    },
     {
       "version": "1.1.9",
       "date": "November 26, 2026",

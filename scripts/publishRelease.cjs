@@ -28,22 +28,22 @@ if (!token) {
 
 const REPO_OWNER = 'mielglitx';
 const REPO_NAME = 'FreeWorshipUpdate';
-const TAG_NAME = 'v1.1.9';
-const RELEASE_TITLE = 'FreeWorship v1.1.9 - Apple / Browser Web Remote, PowerPoint Export, Continuous Bible & Topic Live Tours';
+const TAG_NAME = 'v1.1.10';
+const RELEASE_TITLE = 'FreeWorship v1.1.10 - Android 3rd Monitor Fix, 2nd Screen Info & Shortcut, Resolution Adapter & 41 Hymns';
 
-const RELEASE_BODY = `## FreeWorship v1.1.9 Update
+const RELEASE_BODY = `## FreeWorship v1.1.10 Update
 
 ### 🚀 Highlights & Major Features
-- **Apple / Browser Web Remote + Built-in LAN Web Server**: Scan the dedicated **Apple / Web Remote QR code** inside \`Mobile / QR\` to open the live Stage Confidence Monitor & Remote Controller directly in iPhone/iPad/Mac Safari (\`http://<PC-IP>:5174/remote\`)—while keeping the **Android APK QR code** intact.
-- **Host & Browser Permissions**: Proactive Windows Firewall port + app permission check, Chromium Private Network Access headers, iOS Local Network guidance, and Screen Wake Lock (\`Keep Screen Awake\`).
-- **Export as Microsoft PowerPoint (.pptx)**: Export entire Service Schedules, active slide decks, or individual songs to 16:9 \`.pptx\` presentations directly from the File menu, Schedule header, Song cards, and Import/Export Hub.
-- **Unified Continuous 66-Book Bible Lookup (PC & Mobile/Web)**: Single lookup bar with OT-first / NT-second autocomplete suggestions, jump-and-highlight navigation keeping surrounding verses visible, and continuous virtualized scroll from Genesis 1:1 to Revelation 22:21.
-- **7 New Voice-Guided Topic Live Tours**: Interactive on-interface spotlight tours with natural studio narration covering Multi-Display & Text Boundaries, Continuous Bible Lookup, Songs & \`.PPTX\` Export, Media & Custom Church Logo, Worship Pads & Audio Player, Layout/Quick Slide/Stage Alerts, and Apple QR/Permissions.
+- **Android 3rd Monitor UI Restored**: Fixed native Capacitor routing so \`FreeWorship-StageController.apk\` launches directly into the **3rd Monitor & Web Controller** UI with **Keep Screen Awake** and **Permissions** parity.
+- **2nd Screen Composer, Card Counts & Safe Exit**: Displays writer/composer and verse/chorus/other text card counts underneath the title on Screen 2, plus global \`Ctrl+Shift+2\` (and single-screen \`Esc\`) disable shortcut.
+- **Resolution Auto-Adapter & Preview-First Schedule**: Fixed \`1920x1080\` clipping across 11 presets, enabled preview-first Schedule selection (double-click to go live), and aligned the Preview (left) & Program Live (right) monitors.
+- **Worship Team Pro Tools**: Chord Transposition + Capo calculator, Stage BPM Pulse, CCLI Activity Logger & CSV export, Web MIDI foot-pedal triggers, and Remote Operator PIN lock.
+- **41 Classic Hymns, Smart Title Case & 10 Themed Motion Loops**: Added 41 public-domain hymns, fixed song title capitalizations, added smart Title Case preserving custom caps (\`GOD\`, \`LORD\`), and added 10 Worship/Praise/Glory/Holiness/Salvation motion loops.
 
 ### 📥 Direct Downloads
-- **Windows Setup Installer**: [FreeWorship-Studio-Setup-1.1.9.exe](https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.9/FreeWorship-Studio-Setup-1.1.9.exe)
-- **Windows Portable**: [FreeWorship-Studio-Portable-1.1.9.exe](https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.9/FreeWorship-Studio-Portable-1.1.9.exe)
-- **Android Remote APK**: [FreeWorship-StageController.apk](https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.9/FreeWorship-StageController.apk)
+- **Windows Setup Installer**: [FreeWorship-Studio-Setup-1.1.10.exe](https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.10/FreeWorship-Studio-Setup-1.1.10.exe)
+- **Windows Portable**: [FreeWorship-Studio-Portable-1.1.10.exe](https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.10/FreeWorship-Studio-Portable-1.1.10.exe)
+- **Android Remote APK**: [FreeWorship-StageController.apk](https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.10/FreeWorship-StageController.apk)
 `;
 
 function request(options, data) {
@@ -191,13 +191,13 @@ async function main() {
   const existingAssets = release.assets || [];
   const filesToUpload = [
     {
-      filePath: path.resolve(__dirname, '../release/FreeWorship Studio-Setup-1.1.9.exe'),
-      name: 'FreeWorship-Studio-Setup-1.1.9.exe',
+      filePath: path.resolve(__dirname, '../release/FreeWorship Studio-Setup-1.1.10.exe'),
+      name: 'FreeWorship-Studio-Setup-1.1.10.exe',
       contentType: 'application/vnd.microsoft.portable-executable',
     },
     {
-      filePath: path.resolve(__dirname, '../release/FreeWorship Studio-Portable-1.1.9.exe'),
-      name: 'FreeWorship-Studio-Portable-1.1.9.exe',
+      filePath: path.resolve(__dirname, '../release/FreeWorship Studio-Portable-1.1.10.exe'),
+      name: 'FreeWorship-Studio-Portable-1.1.10.exe',
       contentType: 'application/vnd.microsoft.portable-executable',
     },
     {
