@@ -84,6 +84,7 @@ declare global {
         displayCount: number;
         displays?: HardwareDisplayInfo[];
         lanIps?: string[];
+        lanAdapters?: Array<{ name: string; ip: string }>;
         lanPort?: number;
         connectedAndroidDevices?: number;
         connectedDevicesList?: Array<{ ip: string; device: string }>;
@@ -200,6 +201,7 @@ export const liveSyncBus = new LiveSyncBus();
 
 export interface LanServerInfo {
   ips: string[];
+  adapters?: Array<{ name: string; ip: string }>;
   port: number;
   connectedClients: number;
 }
@@ -211,6 +213,7 @@ export async function fetchLocalLanServerInfo(): Promise<LanServerInfo> {
       if (status.lanIps && status.lanIps.length > 0) {
         return {
           ips: status.lanIps,
+          adapters: status.lanAdapters,
           port: status.lanPort || 5174,
           connectedClients: status.connectedAndroidDevices || 0,
         };

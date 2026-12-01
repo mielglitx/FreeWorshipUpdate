@@ -98,17 +98,58 @@ function pruneStaleRemoteDevices() {
   }
 }
 
-function getLocalLanIps() {
+const VIRTUAL_OR_VPN_ADAPTER_REGEX =
+  /nordlynx|wireguard|\bwg\d*\b|vpn|tap|tun|tailscale|zerotier|hamachi|radmin|openvpn|proton|surfshark|mullvad|vethernet|hyper-v|wsl|docker|vmware|virtualbox|vbox|bluetooth|loopback|isatap|teredo/i;
+
+function getLocalLanAdapters() {
   const nets = os.networkInterfaces();
-  const ips = [];
+  const physical = [];
+  const fallback = [];
+
   for (const name of Object.keys(nets)) {
     for (const net of nets[name] || []) {
-      if (net.family === 'IPv4' && !net.internal) {
-        ips.push(net.address);
+      if (net.family !== 'IPv4' || net.internal) continue;
+      const addr = net.address;
+      if (!addr || addr.startsWith('169.254.')) continue; // Ignore link-local APIPA
+
+      const isZeroMac = !net.mac || net.mac === '00:00:00:00:00:00';
+      const isVirtual = isZeroMac || VIRTUAL_OR_VPN_ADAPTER_REGEX.test(name);
+
+      let score = 0;
+      if (/wi-?fi|wlan|wireless/i.test(name)) score += 30;
+      else if (/ethernet|\blan\b|^en\d+$|^eth\d+$/i.test(name)) score += 25;
+      else score += 10;
+
+      if (addr.startsWith('192.168.')) score += 20;
+      else if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(addr)) score += 12;
+      else if (addr.startsWith('10.')) score += 8;
+
+      const entry = { name, ip: addr, score, virtual: isVirtual };
+      if (isVirtual) {
+        fallback.push(entry);
+      } else {
+        physical.push(entry);
       }
     }
   }
-  return ips.length > 0 ? ips : ['127.0.0.1'];
+
+  const chosen = physical.length > 0 ? physical : fallback;
+  chosen.sort((a, b) => b.score - a.score);
+
+  // Deduplicate by IP while keeping highest-scored adapter name
+  const seen = new Set();
+  const result = [];
+  for (const item of chosen) {
+    if (!seen.has(item.ip)) {
+      seen.add(item.ip);
+      result.push({ name: item.name, ip: item.ip });
+    }
+  }
+  return result.length > 0 ? result : [{ name: 'Localhost', ip: '127.0.0.1' }];
+}
+
+function getLocalLanIps() {
+  return getLocalLanAdapters().map((a) => a.ip);
 }
 
 function trackRemoteClientRequest(req) {
@@ -410,6 +451,7 @@ function handleLanHttpRequest(req, res) {
         app: 'FreeWorship',
         status: 'online',
         ips: getLocalLanIps(),
+        adapters: getLocalLanAdapters(),
         port: LAN_SERVER_PORT,
         connectedClients: connectedRemoteDevices.size,
         connectedDevices: connectedRemoteDevices.size,
@@ -426,6 +468,7 @@ function handleLanHttpRequest(req, res) {
         app: 'FreeWorship',
         service: 'FreeWorship Desktop LAN Server',
         ips: getLocalLanIps(),
+        adapters: getLocalLanAdapters(),
         port: LAN_SERVER_PORT,
         connectedClients: connectedRemoteDevices.size,
         connectedDevices: connectedRemoteDevices.size,
@@ -450,6 +493,7 @@ function handleLanHttpRequest(req, res) {
         payload: latestBroadcastPayload,
         commands,
         ips: getLocalLanIps(),
+        adapters: getLocalLanAdapters(),
         port: LAN_SERVER_PORT,
         connectedClients: connectedRemoteDevices.size,
         connectedDevices: connectedRemoteDevices.size,
@@ -945,6 +989,7 @@ function getWindowStatus() {
     displays,
     routingConfig,
     lanIps: getLocalLanIps(),
+    lanAdapters: getLocalLanAdapters(),
     lanPort: LAN_SERVER_PORT,
     connectedAndroidDevices: connectedRemoteDevices.size,
     connectedDevicesList: Array.from(connectedRemoteDevices.values()),

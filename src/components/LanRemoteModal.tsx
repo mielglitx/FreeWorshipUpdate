@@ -56,6 +56,7 @@ export const LanRemoteModal: React.FC<LanRemoteModalProps> = ({
   const [appleQrDataUrl, setAppleQrDataUrl] = useState<string>('');
   const [stageOnlyQrDataUrl, setStageOnlyQrDataUrl] = useState<string>('');
   const [qrZoomedMode, setQrZoomedMode] = useState<'android' | 'apple' | 'stage-only' | null>(null);
+  const [selectedIp, setSelectedIp] = useState<string>('');
 
   const handleGetApk = async () => {
     setIsSavingApk(true);
@@ -106,25 +107,30 @@ export const LanRemoteModal: React.FC<LanRemoteModalProps> = ({
 
   const validIps = lanInfo.ips.filter((ip) => ip !== '127.0.0.1' && ip !== 'Detecting...');
   const displayIps = validIps.length > 0 ? validIps : lanInfo.ips;
+  const activeIp =
+    selectedIp && validIps.includes(selectedIp) ? selectedIp : validIps[0] || '';
+  const adapterLabelByIp = new Map(
+    (lanInfo.adapters || []).map((a) => [a.ip, a.name])
+  );
   const apkDownloadUrl =
-    validIps.length > 0
-      ? `http://${validIps[0]}:${lanInfo.port}/FreeWorship-StageController.apk`
+    activeIp
+      ? `http://${activeIp}:${lanInfo.port}/FreeWorship-StageController.apk`
       : GITHUB_RAW_APK_URL;
   const appleWebRemoteUrl =
-    validIps.length > 0
-      ? `http://${validIps[0]}:${lanInfo.port}/remote`
+    activeIp
+      ? `http://${activeIp}:${lanInfo.port}/remote`
       : `${typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5174'}/?view=android`;
   const stageOnlyUrl =
-    validIps.length > 0
-      ? `http://${validIps[0]}:${lanInfo.port}/stage-only`
+    activeIp
+      ? `http://${activeIp}:${lanInfo.port}/stage-only`
       : `${typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5174'}/?view=android&stageOnly=1`;
   const obsBrowserSourceUrl =
-    validIps.length > 0
-      ? `http://${validIps[0]}:${lanInfo.port}/obs`
+    activeIp
+      ? `http://${activeIp}:${lanInfo.port}/obs`
       : `${typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5174'}/?view=stream`;
   const triggerBaseUrl =
-    validIps.length > 0
-      ? `http://${validIps[0]}:${lanInfo.port}/api/trigger`
+    activeIp
+      ? `http://${activeIp}:${lanInfo.port}/api/trigger`
       : `http://127.0.0.1:${lanInfo.port}/api/trigger`;
 
   useEffect(() => {
@@ -560,20 +566,49 @@ export const LanRemoteModal: React.FC<LanRemoteModalProps> = ({
               {displayIps.map((ip) => {
                 const targetText = `${ip}:${lanInfo.port}`;
                 const isCopied = copiedIp === targetText;
+                const isActiveQr = ip === activeIp;
+                const adapterName = adapterLabelByIp.get(ip);
+                const canSelect = validIps.length > 1 && validIps.includes(ip);
                 return (
                   <div
                     key={ip}
-                    className="flex items-center justify-between bg-black/70 border border-amber-500/40 rounded-xl px-4 py-2.5 font-mono"
+                    onClick={() => {
+                      if (canSelect) setSelectedIp(ip);
+                    }}
+                    className={`flex items-center justify-between bg-black/70 border rounded-xl px-4 py-2.5 font-mono transition ${
+                      isActiveQr
+                        ? 'border-amber-500/60 shadow-sm shadow-amber-500/10'
+                        : 'border-booth-700 hover:border-amber-500/40'
+                    } ${canSelect ? 'cursor-pointer' : ''}`}
+                    title={canSelect ? 'Click to use this adapter IP for QR codes' : undefined}
                   >
-                    <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          isActiveQr ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'
+                        }`}
+                      />
                       <span className="text-base font-black text-amber-300 tracking-wide">
                         {targetText}
                       </span>
+                      {adapterName && (
+                        <span className="px-1.5 py-0.5 rounded bg-booth-800 border border-booth-700 text-[10px] font-sans font-semibold text-slate-300">
+                          {adapterName}
+                        </span>
+                      )}
+                      {validIps.length > 1 && isActiveQr && (
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-[10px] font-sans font-bold text-emerald-300">
+                          Active QR
+                        </span>
+                      )}
                     </div>
                     <button
-                      onClick={() => copyToClipboard(targetText)}
-                      className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition shadow"
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        copyToClipboard(targetText);
+                      }}
+                      className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition shadow shrink-0"
                     >
                       {isCopied ? (
                         <>
@@ -610,7 +645,7 @@ export const LanRemoteModal: React.FC<LanRemoteModalProps> = ({
                 <strong className="text-sky-300">Apple / Web Browser Users:</strong> Open Camera and scan the <strong className="text-sky-300">Apple / Web Remote QR</strong> (or visit <strong className="font-mono text-sky-300">{appleWebRemoteUrl}</strong>) to launch the live controller &amp; stage view directly in Safari or Chrome.
               </li>
               <li>
-                <strong className="text-emerald-300">Android App Users:</strong> Open <strong className="text-amber-300">FreeWorship 3rd Monitor</strong> and tap <strong className="text-emerald-400">Scan PC</strong> (or type <strong className="font-mono text-amber-300">{displayIps[0]}:{lanInfo.port}</strong>).
+                <strong className="text-emerald-300">Android App Users:</strong> Open <strong className="text-amber-300">FreeWorship 3rd Monitor</strong> and tap <strong className="text-emerald-400">Scan PC</strong> (or type <strong className="font-mono text-amber-300">{activeIp || displayIps[0]}:{lanInfo.port}</strong>).
               </li>
             </ol>
           </div>
