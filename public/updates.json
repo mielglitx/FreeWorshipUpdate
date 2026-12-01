@@ -1,27 +1,37 @@
 {
-  "version": "1.1.10",
+  "version": "1.1.11",
   "releaseDate": "December 1, 2026",
   "author": "Amiel Yalung",
   "repository": "https://github.com/mielglitx/FreeWorshipUpdate",
   "windows": {
-    "version": "1.1.10",
+    "version": "1.1.11",
     "releaseDate": "December 1, 2026",
     "appName": "FreeWorship Studio (Windows)",
-    "downloadUrl": "https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.10/FreeWorship-Studio-Setup-1.1.10.exe",
+    "downloadUrl": "https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.11/FreeWorship-Studio-Setup-1.1.11.exe",
     "portableUrl": "https://github.com/mielglitx/FreeWorshipUpdate/releases",
-    "fileName": "FreeWorship Studio-Setup-1.1.10.exe",
-    "notes": "v1.1.10 update: Android 3rd Monitor Web Controller fix, 2nd Screen composer/card counts & Ctrl+Shift+2 disable shortcut, resolution auto-adapter, preview-first schedule, chord transposition/BPM/CCLI/MIDI/PIN tools, 41 classic hymns, smart title casing, and 10 themed motion loops."
+    "fileName": "FreeWorship Studio-Setup-1.1.11.exe",
+    "notes": "v1.1.11 update: Filters out VPN/virtual adapters (e.g. NordLynx 10.5.0.2) so QR codes always prioritize your physical Wi-Fi/Ethernet LAN IP, and adds click-to-select adapter switching in Mobile / QR."
   },
   "android": {
-    "version": "1.1.10",
+    "version": "1.1.11",
     "releaseDate": "December 1, 2026",
     "appName": "FreeWorship Android Remote & 3rd Monitor",
-    "downloadUrl": "https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.10/FreeWorship-StageController.apk",
+    "downloadUrl": "https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.11/FreeWorship-StageController.apk",
     "fallbackDownloadUrl": "https://github.com/mielglitx/FreeWorshipUpdate/raw/main/FreeWorship-StageController.apk",
     "fileName": "FreeWorship-StageController.apk",
-    "notes": "v1.1.10 update: Restores the native Android 3rd Monitor & Web Controller UI (fixes desktop view fallback), adds Keep Screen Awake & Permissions header parity, Chord Transposition/Capo, Stage BPM Pulse, and Operator PIN unlock."
+    "notes": "v1.1.11 update: Synced with v1.1.11 desktop release (smart physical LAN IP detection and interactive QR adapter switching)."
   },
   "changelog": [
+    {
+      "version": "1.1.11",
+      "date": "December 1, 2026",
+      "platform": "Windows Desktop, Android & Apple Browser",
+      "title": "Smart LAN IP Detection (VPN/Virtual Adapter Filtering) & Interactive QR Adapter Selector",
+      "highlights": [
+        "VPN & Virtual Adapter Filtering: Automatically skips NordLynx, WireGuard, OpenVPN, Tailscale, WSL, Hyper-V, Docker, VMware, VirtualBox, zero-MAC tunnels, and 169.254.x.x addresses when a physical Wi-Fi or Ethernet LAN IP is available.",
+        "Interactive Multi-Adapter QR Selector: Shows adapter labels (Wi-Fi, Ethernet) in Mobile / QR and lets you click any active LAN IP to switch all QR codes and URLs."
+      ]
+    },
     {
       "version": "1.1.10",
       "date": "December 1, 2026",

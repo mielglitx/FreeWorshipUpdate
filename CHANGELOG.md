@@ -4,6 +4,14 @@ All notable changes to the **FreeWorship Studio** (Windows Desktop Presentation 
 
 ---
 
+## [1.1.11] — December 1, 2026
+
+### 🌐 Smart LAN IP Detection & Multi-Adapter QR Selector
+- **VPN & Virtual Tunnel Filtering (`electron/main.cjs`, `vite.config.ts`)**: Automatically filters out VPN and virtual adapters (`NordLynx`, `WireGuard`, `OpenVPN`, `Tailscale`, `ZeroTier`, `Hyper-V` / `vEthernet`, `WSL`, `Docker`, `VMware`, `VirtualBox`, zero-MAC tunnels, and `169.254.x.x` link-local addresses) whenever a physical Wi-Fi or Ethernet LAN IP is available.
+- **Interactive QR Adapter Selector (`LanRemoteModal.tsx`)**: Displays adapter labels (e.g. `Wi-Fi`, `Ethernet`) beside each IP under **This PC's Local Wi-Fi Address** and lets operators click any active LAN IP to switch all QR codes and URLs (`Apple / Web Remote`, `Android APK`, `Band Stage-Only`, `OBS`, and `Stream Deck`).
+
+---
+
 ## [1.1.10] — December 1, 2026
 
 ### 📱 Android 3rd Monitor & Web Controller Parity

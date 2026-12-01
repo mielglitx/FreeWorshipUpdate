@@ -18,7 +18,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 
-export const APP_VERSION = '1.1.10';
+export const APP_VERSION = '1.1.11';
 export const APP_RELEASE_DATE = 'December 1, 2026';
 export const GITHUB_UPDATE_REPO = 'https://github.com/mielglitx/FreeWorshipUpdate';
 export const GITHUB_RELEASES_API =
@@ -26,7 +26,7 @@ export const GITHUB_RELEASES_API =
 export const GITHUB_RAW_UPDATES_URL =
   'https://raw.githubusercontent.com/mielglitx/FreeWorshipUpdate/main/updates.json';
 export const GITHUB_RAW_APK_URL =
-  'https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.10/FreeWorship-StageController.apk';
+  'https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.11/FreeWorship-StageController.apk';
 
 /**
  * Semver comparison: returns true ONLY if remoteVersion is strictly greater than currentVersion.
@@ -58,6 +58,16 @@ export interface ChangelogItem {
 }
 
 export const APP_CHANGELOG: ChangelogItem[] = [
+  {
+    version: '1.1.11',
+    date: 'December 1, 2026',
+    platform: 'Windows Desktop, Android & Apple Browser',
+    title: 'Smart LAN IP Detection (VPN/Virtual Adapter Filtering) & Interactive QR Adapter Selector',
+    highlights: [
+      'VPN & Virtual Adapter Filtering: Automatically skips NordLynx, WireGuard, OpenVPN, Tailscale, WSL, Hyper-V, Docker, VMware, VirtualBox, zero-MAC tunnels, and 169.254.x.x addresses when a physical Wi-Fi or Ethernet LAN IP is available.',
+      'Interactive Multi-Adapter QR Selector: Displays adapter labels (e.g. Wi-Fi, Ethernet) in Mobile / QR and lets you click any active LAN IP to switch all QR codes and URLs immediately.',
+    ],
+  },
   {
     version: '1.1.10',
     date: 'December 1, 2026',

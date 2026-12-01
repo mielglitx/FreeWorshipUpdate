@@ -28,22 +28,19 @@ if (!token) {
 
 const REPO_OWNER = 'mielglitx';
 const REPO_NAME = 'FreeWorshipUpdate';
-const TAG_NAME = 'v1.1.10';
-const RELEASE_TITLE = 'FreeWorship v1.1.10 - Android 3rd Monitor Fix, 2nd Screen Info & Shortcut, Resolution Adapter & 41 Hymns';
+const TAG_NAME = 'v1.1.11';
+const RELEASE_TITLE = 'FreeWorship v1.1.11 - Smart LAN IP Detection & Interactive QR Adapter Selector';
 
-const RELEASE_BODY = `## FreeWorship v1.1.10 Update
+const RELEASE_BODY = `## FreeWorship v1.1.11 Update
 
-### 🚀 Highlights & Major Features
-- **Android 3rd Monitor UI Restored**: Fixed native Capacitor routing so \`FreeWorship-StageController.apk\` launches directly into the **3rd Monitor & Web Controller** UI with **Keep Screen Awake** and **Permissions** parity.
-- **2nd Screen Composer, Card Counts & Safe Exit**: Displays writer/composer and verse/chorus/other text card counts underneath the title on Screen 2, plus global \`Ctrl+Shift+2\` (and single-screen \`Esc\`) disable shortcut.
-- **Resolution Auto-Adapter & Preview-First Schedule**: Fixed \`1920x1080\` clipping across 11 presets, enabled preview-first Schedule selection (double-click to go live), and aligned the Preview (left) & Program Live (right) monitors.
-- **Worship Team Pro Tools**: Chord Transposition + Capo calculator, Stage BPM Pulse, CCLI Activity Logger & CSV export, Web MIDI foot-pedal triggers, and Remote Operator PIN lock.
-- **41 Classic Hymns, Smart Title Case & 10 Themed Motion Loops**: Added 41 public-domain hymns, fixed song title capitalizations, added smart Title Case preserving custom caps (\`GOD\`, \`LORD\`), and added 10 Worship/Praise/Glory/Holiness/Salvation motion loops.
+### 🚀 Highlights & Improvements
+- **Smart Physical LAN IP Detection**: Automatically filters out VPN and virtual adapters (e.g. \`NordLynx\` \`10.5.0.2\`, \`WireGuard\`, \`Tailscale\`, \`Hyper-V\`, \`WSL\`, \`Docker\`, \`00:00:00:00:00:00\` MAC, and \`169.254.x.x\`) so all QR codes and remote URLs prioritize your real Wi-Fi / Ethernet IP.
+- **Interactive Multi-Adapter QR Selector**: Shows adapter names (\`Wi-Fi\`, \`Ethernet\`) in **Mobile / QR** and lets you click any active LAN IP to switch the QR codes when both Ethernet and Wi-Fi are connected.
 
 ### 📥 Direct Downloads
-- **Windows Setup Installer**: [FreeWorship-Studio-Setup-1.1.10.exe](https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.10/FreeWorship-Studio-Setup-1.1.10.exe)
-- **Windows Portable**: [FreeWorship-Studio-Portable-1.1.10.exe](https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.10/FreeWorship-Studio-Portable-1.1.10.exe)
-- **Android Remote APK**: [FreeWorship-StageController.apk](https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.10/FreeWorship-StageController.apk)
+- **Windows Setup Installer**: [FreeWorship-Studio-Setup-1.1.11.exe](https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.11/FreeWorship-Studio-Setup-1.1.11.exe)
+- **Windows Portable**: [FreeWorship-Studio-Portable-1.1.11.exe](https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.11/FreeWorship-Studio-Portable-1.1.11.exe)
+- **Android Remote APK**: [FreeWorship-StageController.apk](https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.11/FreeWorship-StageController.apk)
 `;
 
 function request(options, data) {
@@ -191,13 +188,13 @@ async function main() {
   const existingAssets = release.assets || [];
   const filesToUpload = [
     {
-      filePath: path.resolve(__dirname, '../release/FreeWorship Studio-Setup-1.1.10.exe'),
-      name: 'FreeWorship-Studio-Setup-1.1.10.exe',
+      filePath: path.resolve(__dirname, '../release/FreeWorship Studio-Setup-1.1.11.exe'),
+      name: 'FreeWorship-Studio-Setup-1.1.11.exe',
       contentType: 'application/vnd.microsoft.portable-executable',
     },
     {
-      filePath: path.resolve(__dirname, '../release/FreeWorship Studio-Portable-1.1.10.exe'),
-      name: 'FreeWorship-Studio-Portable-1.1.10.exe',
+      filePath: path.resolve(__dirname, '../release/FreeWorship Studio-Portable-1.1.11.exe'),
+      name: 'FreeWorship-Studio-Portable-1.1.11.exe',
       contentType: 'application/vnd.microsoft.portable-executable',
     },
     {
