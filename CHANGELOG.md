@@ -4,6 +4,25 @@ All notable changes to the **FreeWorship Studio** (Windows Desktop Presentation 
 
 ---
 
+## [1.1.12] — December 8, 2026
+
+### 🎹 Accompaniment & Rehearsal Studio
+- **Song List `Accomp` Button & Dedicated Modal (`AccompanimentRehearsalModal.tsx`, `accompanimentStorage.ts`)**: Replaced the inline Live Deck bar with an **Accomp** button directly on every song card in the Song List (also searchable by track filename, `"accomp"`, `"track"`, and `"rehearsed"`).
+- **Manual & Rehearsed Auto-Shift Modes**: Attach or drag-and-drop audio tracks (`.mp3`, `.wav`, `.aac`, `.m4a`, `.flac`) saved offline per song in IndexedDB, record cue timestamps with **Record Rehearsal** + `Space` / `→` / slide clicks, auto-advance slides on playback with live next-cue countdowns, nudge timings by `±0.5s`, and keep **Private Rehearsal** isolated or toggle **Live Screens: ON**.
+
+### 📖 TLAB 1905 Offline Bible & Unified Tour Center
+- **TLAB 1905 66-Book Offline Bible (`public/bibles/tlab1905.json`, `bibleImporter.ts`)**: Added pre-bundled **Tagalog: Ang Biblia (1905)** (all 66 books / 31,088 verses) alongside `KJV`, `NIV`, `NASB`, `ESV`, and `MBB 1901` across desktop, bilingual parallel view, and Android Stage Controller.
+- **Unified Tour Center (`HowToUseModal.tsx`, `LiveInterfaceTourOverlay.tsx`)**: Consolidated all animated video tours and 9 live voice spotlight tours (including **Dual Bible Display** and **Accompaniment & Drag-Drop**) into **Help > Tours & How to Use Guide...** with Web Speech voice narration fallback.
+
+### 🎨 Expanded Media Formats, Drag-and-Drop Importing & Song List Workflow
+- **Full Format & Drag-Drop Importing (`mediaFormats.ts`, `AudioPadDeck.tsx`, `App.tsx`)**: Added unified detection, import, and drag-and-drop importing across **Audio** (`.mp3`, `.wav`, `.aac`, `.m4a`, `.flac`), **Video** (`.mp4`, `.mov`, `.mkv`, `.avi`, `.webm`), and **Images** (`.jpg/.jpeg`, `.png`, `.gif`, `.webp`, `.svg`).
+- **Song List Single/Double-Click & Cleanup**: Single-clicking a Song card inspects in Preview mode while double-clicking projects to Live View; removed the per-song `.xml` export button from Song cards.
+
+### ⚡ Low-Data Silent Background Auto-Updater
+- **Conditional ETag Polling & Web Patch Staging (`electron/main.cjs`, `scripts/buildWebPatch.cjs`)**: Polls `updates.json` quietly using `If-None-Match` (`HTTP 304`) and verifies/stages ~0.6 MB SHA-256 web patch bundles in the background without interrupting live worship services.
+
+---
+
 ## [1.1.11] — December 1, 2026
 
 ### 🌐 Smart LAN IP Detection & Multi-Adapter QR Selector

@@ -2103,6 +2103,13 @@ export const BIBLE_DATABASE: BibleVerse[] = [
   { book: 'Psalms', chapter: 23, verse: 4, translation: 'MBB 1901', text: 'Oo, bagaman ako’y lumalakad sa libis ng lilim ng kamatayan, wala akong katatakutang kasamaan; sapagka’t ikaw ay sumasa akin: ang iyong pamalo at ang iyong tungkod, siyang umaaliw sa akin.' },
   { book: 'Psalms', chapter: 23, verse: 5, translation: 'MBB 1901', text: 'Iyong pinaghahandaan ako ng dulang sa harap ko sa harapan ng aking mga kaaway: iyong pinahiran ang aking ulo ng langis; ang aking kopa ay umaapaw.' },
   { book: 'Psalms', chapter: 23, verse: 6, translation: 'MBB 1901', text: 'Tunay na ang kabutihan at kaawaan ay susunod sa akin sa lahat ng mga kaarawan ng aking buhay: at ako’y tatahan sa bahay ng Panginoon magpakailan man.' },
+  // Psalm 23 TLAB 1905 (Ang Biblia 1905)
+  { book: 'Psalms', chapter: 23, verse: 1, translation: 'TLAB 1905', text: 'Ang Panginoon ay aking pastor; hindi ako mangangailangan.' },
+  { book: 'Psalms', chapter: 23, verse: 2, translation: 'TLAB 1905', text: 'Kaniyang pinahihiga ako sa mga sariwang pastulan: pinapatnubayan niya ako sa tabi ng mga tubig na pahingahan.' },
+  { book: 'Psalms', chapter: 23, verse: 3, translation: 'TLAB 1905', text: 'Kaniyang pinapananauli ang aking kaluluwa: pinapatnubayan niya ako sa mga landas ng katuwiran alangalang sa kaniyang pangalan.' },
+  { book: 'Psalms', chapter: 23, verse: 4, translation: 'TLAB 1905', text: 'Oo, bagaman ako’y lumalakad sa libis ng lilim ng kamatayan, wala akong katatakutang kasamaan; sapagka’t ikaw ay sumasa akin: ang iyong pamalo at ang iyong tungkod, siyang umaaliw sa akin.' },
+  { book: 'Psalms', chapter: 23, verse: 5, translation: 'TLAB 1905', text: 'Iyong pinaghahandaan ako ng dulang sa harap ko sa harapan ng aking mga kaaway: iyong pinahiran ang aking ulo ng langis; ang aking kopa ay umaapaw.' },
+  { book: 'Psalms', chapter: 23, verse: 6, translation: 'TLAB 1905', text: 'Tunay na ang kabutihan at kaawaan ay susunod sa akin sa lahat ng mga kaarawan ng aking buhay: at ako’y tatahan sa bahay ng Panginoon magpakailan man.' },
   // Psalm 100
   { book: 'Psalms', chapter: 100, verse: 1, translation: 'KJV', text: 'Make a joyful noise unto the LORD, all ye lands.' },
   { book: 'Psalms', chapter: 100, verse: 2, translation: 'KJV', text: 'Serve the LORD with gladness: come before his presence with singing.' },
@@ -2124,19 +2131,25 @@ export const BIBLE_DATABASE: BibleVerse[] = [
   // John 3 MBB 1901
   { book: 'John', chapter: 3, verse: 16, translation: 'MBB 1901', text: 'Sapagka’t gayon na lamang ang pagsinta ng Dios sa sanglibutan, na ibinigay niya ang kaniyang bugtong na Anak, upang ang sinomang sa kaniya’y sumampalataya ay huwag mapahamak, kundi magkaroon ng buhay na walang hanggan.' },
   { book: 'John', chapter: 3, verse: 17, translation: 'MBB 1901', text: 'Sapagka’t hindi sinugo ng Dios ang Anak sa sanglibutan upang hatulan ang sanglibutan; kundi upang ang sanglibutan ay maligtas sa pamamagitan niya.' },
-  // Additional Sanctuary Anchor Verses in NIV, NASB, ESV, MBB 1901
+  // John 3 TLAB 1905
+  { book: 'John', chapter: 3, verse: 16, translation: 'TLAB 1905', text: 'Sapagka’t gayon na lamang ang pagsinta ng Dios sa sanglibutan, na ibinigay niya ang kaniyang bugtong na Anak, upang ang sinomang sa kaniya’y sumampalataya ay huwag mapahamak, kundi magkaroon ng buhay na walang hanggan.' },
+  { book: 'John', chapter: 3, verse: 17, translation: 'TLAB 1905', text: 'Sapagka’t hindi sinugo ng Dios ang Anak sa sanglibutan upang hatulan ang sanglibutan; kundi upang ang sanglibutan ay maligtas sa pamamagitan niya.' },
+  // Additional Sanctuary Anchor Verses in NIV, NASB, ESV, MBB 1901, TLAB 1905
   { book: 'Romans', chapter: 8, verse: 28, translation: 'NIV', text: 'And we know that in all things God works for the good of those who love him, who have been called according to his purpose.' },
   { book: 'Romans', chapter: 8, verse: 28, translation: 'NASB', text: 'And we know that God causes all things to work together for good to those who love God, to those who are called according to His purpose.' },
   { book: 'Romans', chapter: 8, verse: 28, translation: 'ESV', text: 'And we know that for those who love God all things work together for good, for those who are called according to his purpose.' },
   { book: 'Romans', chapter: 8, verse: 28, translation: 'MBB 1901', text: 'At nalalaman natin na ang lahat ng mga bagay ay nagkakalakip na gumagawa sa ikabubuti ng mga nagsisiibig sa Dios, sa makatuwid baga’y niyaong mga tinawag alinsunod sa kaniyang nasa.' },
+  { book: 'Romans', chapter: 8, verse: 28, translation: 'TLAB 1905', text: 'At nalalaman natin na ang lahat ng mga bagay ay nagkakalakip na gumagawa sa ikabubuti ng mga nagsisiibig sa Dios, sa makatuwid baga’y niyaong mga tinawag alinsunod sa kaniyang nasa.' },
   { book: 'Philippians', chapter: 4, verse: 13, translation: 'NIV', text: 'I can do all this through him who gives me strength.' },
   { book: 'Philippians', chapter: 4, verse: 13, translation: 'NASB', text: 'I can do all things through Him who strengthens me.' },
   { book: 'Philippians', chapter: 4, verse: 13, translation: 'ESV', text: 'I can do all things through him who strengthens me.' },
   { book: 'Philippians', chapter: 4, verse: 13, translation: 'MBB 1901', text: 'Lahat ng mga bagay ay aking magagawa doon sa nagpapalakas sa akin.' },
+  { book: 'Philippians', chapter: 4, verse: 13, translation: 'TLAB 1905', text: 'Lahat ng mga bagay ay aking magagawa doon sa nagpapalakas sa akin.' },
   { book: 'Genesis', chapter: 1, verse: 1, translation: 'NIV', text: 'In the beginning God created the heavens and the earth.' },
   { book: 'Genesis', chapter: 1, verse: 1, translation: 'NASB', text: 'In the beginning God created the heavens and the earth.' },
   { book: 'Genesis', chapter: 1, verse: 1, translation: 'ESV', text: 'In the beginning, God created the heavens and the earth.' },
   { book: 'Genesis', chapter: 1, verse: 1, translation: 'MBB 1901', text: 'Nang pasimula ay nilikha ng Dios ang langit at ang lupa.' },
+  { book: 'Genesis', chapter: 1, verse: 1, translation: 'TLAB 1905', text: 'Nang pasimula ay nilikha ng Dios ang langit at ang lupa.' },
   // Romans 8
   { book: 'Romans', chapter: 8, verse: 28, translation: 'KJV', text: 'And we know that all things work together for good to them that love God, to them who are the called according to his purpose.' },
   { book: 'Romans', chapter: 8, verse: 31, translation: 'KJV', text: 'What shall we then say to these things? If God be for us, who can be against us?' },

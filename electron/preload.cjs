@@ -28,6 +28,16 @@ contextBridge.exposeInMainWorld('freeworshipDesktop', {
     return () => ipcRenderer.removeListener('freeworship:android-connection-event', listener);
   },
   downloadAndInstallUpdate: (url) => ipcRenderer.invoke('freeworship:download-and-install-update', url),
+  checkForUpdates: (options) => ipcRenderer.invoke('freeworship:check-for-updates', options),
+  applyWebPatch: (patchInfo) => ipcRenderer.invoke('freeworship:apply-web-patch', patchInfo),
+  relaunchApp: () => ipcRenderer.invoke('freeworship:relaunch-app'),
+  getUpdatePrefs: () => ipcRenderer.invoke('freeworship:get-update-prefs'),
+  setUpdatePrefs: (prefs) => ipcRenderer.invoke('freeworship:set-update-prefs', prefs),
+  onAutoUpdateStatus: (callback) => {
+    const listener = (_event, status) => callback(status);
+    ipcRenderer.on('freeworship:auto-update-status', listener);
+    return () => ipcRenderer.removeListener('freeworship:auto-update-status', listener);
+  },
   saveUserSongs: (songsJson) => ipcRenderer.invoke('freeworship:save-user-songs', songsJson),
   loadUserSongs: () => ipcRenderer.invoke('freeworship:load-user-songs'),
   loadBuiltInBibleFile: (fileName) => ipcRenderer.invoke('freeworship:load-bible-file', fileName),

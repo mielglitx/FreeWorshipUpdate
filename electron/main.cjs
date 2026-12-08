@@ -5,7 +5,10 @@ const https = require('https');
 const dgram = require('dgram');
 const os = require('os');
 const fs = require('fs');
+const crypto = require('crypto');
+const { pathToFileURL } = require('url');
 const { spawn } = require('child_process');
+const JSZip = require('jszip');
 
 let operatorWindow = null;
 let projectorWindow = null;
@@ -58,9 +61,92 @@ const LAN_SERVER_PORT = 5174;
 const LAN_DISCOVERY_UDP_PORT = 41234;
 
 const isDev = !app.isPackaged;
-const APP_URL = isDev
-  ? 'http://localhost:5173'
-  : `file://${path.join(__dirname, '../dist/index.html')}`;
+const UPDATES_MANIFEST_URL =
+  'https://raw.githubusercontent.com/mielglitx/FreeWorshipUpdate/main/updates.json';
+
+let activeOtaState = null; // { version, dir } when loaded from userData/ota-dist
+let stagedOtaVersion = null; // version downloaded this session, ready on relaunch
+let otaDownloadInProgress = false;
+
+function compareVersions(a, b) {
+  const parse = (v) =>
+    String(v || '')
+      .replace(/^v/i, '')
+      .split('.')
+      .map((n) => parseInt(n, 10) || 0);
+  const pa = parse(a);
+  const pb = parse(b);
+  const maxLen = Math.max(pa.length, pb.length);
+  for (let i = 0; i < maxLen; i++) {
+    const va = pa[i] || 0;
+    const vb = pb[i] || 0;
+    if (va > vb) return 1;
+    if (va < vb) return -1;
+  }
+  return 0;
+}
+
+function getOtaBaseDir() {
+  try {
+    return path.join(app.getPath('userData'), 'ota-dist');
+  } catch {
+    return null;
+  }
+}
+
+function clearActiveOta() {
+  activeOtaState = null;
+  const baseDir = getOtaBaseDir();
+  if (!baseDir) return;
+  try {
+    const activeFile = path.join(baseDir, 'active.json');
+    if (fs.existsSync(activeFile)) fs.unlinkSync(activeFile);
+  } catch {}
+}
+
+function initActiveOtaState() {
+  if (isDev) {
+    activeOtaState = null;
+    return null;
+  }
+  const baseDir = getOtaBaseDir();
+  if (!baseDir) return null;
+  try {
+    const activeFile = path.join(baseDir, 'active.json');
+    if (!fs.existsSync(activeFile)) return null;
+    const parsed = JSON.parse(fs.readFileSync(activeFile, 'utf8'));
+    const bundledVersion = app.getVersion();
+    if (!parsed || !parsed.version || !parsed.dir) return null;
+
+    // If user installed a newer/equal full desktop installer, clean up stale OTA patches
+    if (compareVersions(parsed.version, bundledVersion) <= 0) {
+      clearActiveOta();
+      return null;
+    }
+
+    const indexPath = path.join(parsed.dir, 'index.html');
+    if (fs.existsSync(indexPath)) {
+      activeOtaState = { version: parsed.version, dir: parsed.dir };
+      return activeOtaState;
+    }
+  } catch {}
+  return null;
+}
+
+function getAppUrl() {
+  if (isDev) return 'http://localhost:5173';
+  if (activeOtaState && activeOtaState.dir) {
+    const otaIndex = path.join(activeOtaState.dir, 'index.html');
+    if (fs.existsSync(otaIndex)) {
+      return pathToFileURL(otaIndex).href;
+    }
+  }
+  return pathToFileURL(path.join(__dirname, '../dist/index.html')).href;
+}
+
+function getBundledAppUrl() {
+  return pathToFileURL(path.join(__dirname, '../dist/index.html')).href;
+}
 
 function normalizeClientIp(rawAddr) {
   if (!rawAddr) return 'unknown';
@@ -224,11 +310,20 @@ const WEB_MIME_TYPES = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
   '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
   '.mp3': 'audio/mpeg',
   '.wav': 'audio/wav',
+  '.aac': 'audio/aac',
+  '.m4a': 'audio/mp4',
+  '.flac': 'audio/flac',
+  '.mp4': 'video/mp4',
+  '.mov': 'video/quicktime',
+  '.mkv': 'video/x-matroska',
+  '.avi': 'video/x-msvideo',
+  '.webm': 'video/webm',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
   '.ttf': 'font/ttf',
@@ -347,8 +442,9 @@ function handleLanWebRoute(req, res, rawUrl, urlPath) {
 
   const isHtmlRequest = cleanLower === '/' && rawUrl.includes('view=');
   const serveFromDist = () => {
+    const otaDir = activeOtaState && activeOtaState.dir ? path.resolve(activeOtaState.dir) : null;
     const distDir = resolveWebDistDir();
-    if (!distDir) {
+    if (!otaDir && !distDir) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('FreeWorship Web Remote bundle not found.');
       return;
@@ -357,26 +453,35 @@ function handleLanWebRoute(req, res, rawUrl, urlPath) {
       cleanLower === '/' || cleanLower === '/index.html'
         ? 'index.html'
         : urlPath.replace(/^\/+/, '');
-    const resolvedTarget = path.resolve(distDir, relPath);
-    if (
-      resolvedTarget !== distDir &&
-      !resolvedTarget.startsWith(distDir + path.sep)
-    ) {
-      res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('Forbidden');
-      return;
+
+    const searchDirs = [otaDir, distDir].filter(Boolean);
+    for (const baseDir of searchDirs) {
+      const resolvedTarget = path.resolve(baseDir, relPath);
+      if (resolvedTarget !== baseDir && !resolvedTarget.startsWith(baseDir + path.sep)) {
+        res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Forbidden');
+        return;
+      }
+      try {
+        if (fs.existsSync(resolvedTarget) && fs.statSync(resolvedTarget).isFile()) {
+          serveStaticWebFile(res, resolvedTarget);
+          return;
+        }
+      } catch {}
     }
-    try {
-      if (fs.existsSync(resolvedTarget) && fs.statSync(resolvedTarget).isFile()) {
-        serveStaticWebFile(res, resolvedTarget);
-        return;
-      }
-      // SPA fallback for HTML view requests
-      if (isHtmlRequest || !path.extname(relPath)) {
-        serveStaticWebFile(res, path.join(distDir, 'index.html'));
-        return;
-      }
-    } catch {}
+
+    // SPA fallback for HTML view requests (prefer OTA index.html if active)
+    if (isHtmlRequest || !path.extname(relPath)) {
+      const primaryDir = otaDir || distDir;
+      try {
+        const indexFile = path.join(primaryDir, 'index.html');
+        if (fs.existsSync(indexFile)) {
+          serveStaticWebFile(res, indexFile);
+          return;
+        }
+      } catch {}
+    }
+
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Not found');
   };
@@ -466,6 +571,7 @@ function handleLanHttpRequest(req, res) {
       JSON.stringify({
         ok: true,
         app: 'FreeWorship',
+        appVersion: activeOtaState?.version || app.getVersion(),
         service: 'FreeWorship Desktop LAN Server',
         ips: getLocalLanIps(),
         adapters: getLocalLanAdapters(),
@@ -740,7 +846,19 @@ function createOperatorWindow() {
     operatorWindow.maximize();
   }
 
-  operatorWindow.loadURL(APP_URL);
+  let rolledBackOta = false;
+  operatorWindow.webContents.on('did-fail-load', (_event, _code, _desc, _url, isMainFrame) => {
+    if (isMainFrame && activeOtaState && !rolledBackOta) {
+      rolledBackOta = true;
+      console.warn('[FreeWorship OTA] Staged web bundle failed to load — rolling back to bundled UI.');
+      clearActiveOta();
+      if (operatorWindow && !operatorWindow.isDestroyed()) {
+        operatorWindow.loadURL(getBundledAppUrl());
+      }
+    }
+  });
+
+  operatorWindow.loadURL(getAppUrl());
 
   operatorWindow.on('closed', () => {
     operatorWindow = null;
@@ -819,7 +937,7 @@ function openOrFocusOutputWindow(mode, options = {}) {
       },
     });
 
-    projectorWindow.loadURL(`${APP_URL}?view=projector`);
+    projectorWindow.loadURL(`${getAppUrl()}?view=projector`);
     projectorWindow.once('ready-to-show', () => {
       applyBorderlessFullscreenToWindow(projectorWindow, targetDisplay, options);
       if (routingConfig.keepOperatorFocus && operatorWindow && !operatorWindow.isDestroyed()) {
@@ -880,7 +998,7 @@ function openOrFocusOutputWindow(mode, options = {}) {
       },
     });
 
-    stageWindow.loadURL(`${APP_URL}?view=stage`);
+    stageWindow.loadURL(`${getAppUrl()}?view=stage`);
     stageWindow.once('ready-to-show', () => {
       applyBorderlessFullscreenToWindow(stageWindow, targetDisplay, options);
       if (routingConfig.keepOperatorFocus && operatorWindow && !operatorWindow.isDestroyed()) {
@@ -937,7 +1055,7 @@ function openOrFocusOutputWindow(mode, options = {}) {
         contextIsolation: true,
       },
     });
-    streamWindow.loadURL(`${APP_URL}?view=stream`);
+    streamWindow.loadURL(`${getAppUrl()}?view=stream`);
     streamWindow.on('closed', () => {
       streamWindow = null;
       notifyWindowStatus();
@@ -1003,10 +1121,468 @@ function notifyWindowStatus() {
   }
 }
 
+function getUpdatePrefsPath() {
+  try {
+    return path.join(app.getPath('userData'), 'update-prefs.json');
+  } catch {
+    return null;
+  }
+}
+
+function getUpdateCachePath() {
+  try {
+    return path.join(app.getPath('userData'), 'update-cache.json');
+  } catch {
+    return null;
+  }
+}
+
+function loadUpdatePrefs() {
+  const p = getUpdatePrefsPath();
+  if (!p) return { autoUpdateEnabled: true };
+  try {
+    if (fs.existsSync(p)) {
+      const parsed = JSON.parse(fs.readFileSync(p, 'utf8'));
+      return { autoUpdateEnabled: parsed.autoUpdateEnabled !== false };
+    }
+  } catch {}
+  return { autoUpdateEnabled: true };
+}
+
+function saveUpdatePrefs(nextPrefs) {
+  const merged = { ...loadUpdatePrefs(), ...nextPrefs };
+  const p = getUpdatePrefsPath();
+  if (p) {
+    try {
+      fs.writeFileSync(p, JSON.stringify(merged, null, 2), 'utf8');
+    } catch {}
+  }
+  return merged;
+}
+
+function loadUpdateCache() {
+  const p = getUpdateCachePath();
+  if (!p) return {};
+  try {
+    if (fs.existsSync(p)) {
+      return JSON.parse(fs.readFileSync(p, 'utf8')) || {};
+    }
+  } catch {}
+  return {};
+}
+
+function saveUpdateCache(nextCache) {
+  const p = getUpdateCachePath();
+  if (!p) return;
+  try {
+    fs.writeFileSync(p, JSON.stringify(nextCache, null, 2), 'utf8');
+  } catch {}
+}
+
+function emitAutoUpdateStatus(statusPayload) {
+  if (operatorWindow && !operatorWindow.isDestroyed()) {
+    operatorWindow.webContents.send('freeworship:auto-update-status', statusPayload);
+  }
+}
+
+function fetchManifestWithEtag() {
+  const cache = loadUpdateCache();
+  return new Promise((resolve, reject) => {
+    const fetchUrl = (targetUrl, redirects = 0) => {
+      if (redirects > 5) return reject(new Error('Too many redirects'));
+      const client = targetUrl.startsWith('https:') ? https : http;
+      const headers = { 'User-Agent': 'FreeWorship-LowData-Updater' };
+      if (cache.etag) {
+        headers['If-None-Match'] = cache.etag;
+      }
+      const req = client.get(targetUrl, { headers, timeout: 10000 }, (res) => {
+        if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+          let nextUrl = res.headers.location;
+          if (!nextUrl.startsWith('http')) {
+            nextUrl = new URL(nextUrl, new URL(targetUrl).origin).toString();
+          }
+          res.resume();
+          fetchUrl(nextUrl, redirects + 1);
+          return;
+        }
+        if (res.statusCode === 304 && cache.manifest) {
+          res.resume();
+          saveUpdateCache({ ...cache, lastCheckedAt: Date.now() });
+          resolve({ status: 304, bytesTransferred: 0, manifest: cache.manifest });
+          return;
+        }
+        if (res.statusCode !== 200) {
+          res.resume();
+          reject(new Error(`Manifest HTTP ${res.statusCode}`));
+          return;
+        }
+        const chunks = [];
+        res.on('data', (c) => chunks.push(c));
+        res.on('end', () => {
+          try {
+            const buf = Buffer.concat(chunks);
+            const manifest = JSON.parse(buf.toString('utf8'));
+            saveUpdateCache({
+              etag: res.headers.etag || cache.etag || '',
+              lastCheckedAt: Date.now(),
+              manifest,
+            });
+            resolve({ status: 200, bytesTransferred: buf.length, manifest });
+          } catch (err) {
+            reject(err);
+          }
+        });
+      });
+      req.on('error', reject);
+      req.on('timeout', () => {
+        req.destroy();
+        reject(new Error('Update check timed out'));
+      });
+    };
+    fetchUrl(UPDATES_MANIFEST_URL);
+  });
+}
+
+function downloadBufferWithProgress(targetUrl, onProgress, maxBytes = 25 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    const fetchUrl = (currentUrl, redirects = 0) => {
+      if (redirects > 8) return reject(new Error('Too many redirects'));
+      const client = currentUrl.startsWith('https:') ? https : http;
+      const req = client.get(
+        currentUrl,
+        { headers: { 'User-Agent': 'FreeWorship-LowData-Updater' }, timeout: 25000 },
+        (res) => {
+          if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+            let nextUrl = res.headers.location;
+            if (!nextUrl.startsWith('http')) {
+              nextUrl = new URL(nextUrl, new URL(currentUrl).origin).toString();
+            }
+            res.resume();
+            fetchUrl(nextUrl, redirects + 1);
+            return;
+          }
+          if (res.statusCode !== 200) {
+            res.resume();
+            reject(new Error(`Patch download HTTP ${res.statusCode}`));
+            return;
+          }
+          const totalBytes = parseInt(res.headers['content-length'] || '0', 10);
+          if (totalBytes > maxBytes) {
+            res.destroy();
+            reject(new Error('Web patch exceeds safety size limit'));
+            return;
+          }
+          const chunks = [];
+          let received = 0;
+          let lastPct = -1;
+          res.on('data', (chunk) => {
+            received += chunk.length;
+            if (received > maxBytes) {
+              res.destroy();
+              reject(new Error('Web patch exceeds safety size limit'));
+              return;
+            }
+            chunks.push(chunk);
+            if (totalBytes > 0 && onProgress) {
+              const pct = Math.min(100, Math.floor((received / totalBytes) * 100));
+              if (pct !== lastPct) {
+                lastPct = pct;
+                onProgress(pct, received, totalBytes);
+              }
+            }
+          });
+          res.on('end', () => resolve(Buffer.concat(chunks)));
+          res.on('error', reject);
+        }
+      );
+      req.on('error', reject);
+      req.on('timeout', () => {
+        req.destroy();
+        reject(new Error('Patch download timed out'));
+      });
+    };
+    fetchUrl(targetUrl);
+  });
+}
+
+async function downloadAndStageWebPatch({ version, webPatchUrl, webPatchSha256 }) {
+  if (otaDownloadInProgress) {
+    return { ok: false, error: 'An update download is already in progress' };
+  }
+  const baseDir = getOtaBaseDir();
+  if (!baseDir) return { ok: false, error: 'Unable to resolve userData path' };
+
+  otaDownloadInProgress = true;
+  try {
+    emitAutoUpdateStatus({
+      state: 'downloading',
+      version,
+      mode: 'web-patch',
+      percent: 0,
+      message: `Downloading lightweight update v${version}...`,
+    });
+
+    const zipBuf = await downloadBufferWithProgress(webPatchUrl, (percent, bytesReceived, totalBytes) => {
+      emitAutoUpdateStatus({
+        state: 'downloading',
+        version,
+        mode: 'web-patch',
+        percent,
+        bytesReceived,
+        totalBytes,
+        message: `Downloading quick patch v${version} (${percent}%)...`,
+      });
+    });
+
+    if (webPatchSha256) {
+      const actualSha = crypto.createHash('sha256').update(zipBuf).digest('hex');
+      if (actualSha.toLowerCase() !== String(webPatchSha256).trim().toLowerCase()) {
+        throw new Error('Patch checksum verification failed');
+      }
+    }
+
+    const zip = await JSZip.loadAsync(zipBuf);
+    const safeVer = String(version).replace(/[^0-9A-Za-z._-]/g, '');
+    const tmpDir = path.join(baseDir, `v${safeVer}-tmp-${Date.now()}`);
+    const finalDir = path.join(baseDir, `v${safeVer}`);
+    await fs.promises.mkdir(tmpDir, { recursive: true });
+
+    const entryNames = Object.keys(zip.files);
+    for (const relName of entryNames) {
+      const entry = zip.files[relName];
+      const normalizedRel = relName.replace(/\\/g, '/').replace(/^\/+/, '');
+      if (!normalizedRel || normalizedRel.includes('..')) continue;
+      const destPath = path.resolve(tmpDir, normalizedRel);
+      if (!destPath.startsWith(path.resolve(tmpDir) + path.sep)) {
+        throw new Error(`Unsafe path in web patch: ${relName}`);
+      }
+      if (entry.dir) {
+        await fs.promises.mkdir(destPath, { recursive: true });
+      } else {
+        await fs.promises.mkdir(path.dirname(destPath), { recursive: true });
+        const content = await entry.async('nodebuffer');
+        await fs.promises.writeFile(destPath, content);
+      }
+    }
+
+    if (!fs.existsSync(path.join(tmpDir, 'index.html'))) {
+      await fs.promises.rm(tmpDir, { recursive: true, force: true });
+      throw new Error('Web patch missing index.html');
+    }
+
+    await fs.promises.rm(finalDir, { recursive: true, force: true });
+    await fs.promises.rename(tmpDir, finalDir);
+
+    // Clean older OTA version folders (keeping current active and newly staged)
+    try {
+      const dirs = await fs.promises.readdir(baseDir);
+      for (const name of dirs) {
+        if (!name.startsWith('v')) continue;
+        const full = path.join(baseDir, name);
+        if (full !== finalDir && (!activeOtaState || full !== activeOtaState.dir)) {
+          await fs.promises.rm(full, { recursive: true, force: true });
+        }
+      }
+    } catch {}
+
+    await fs.promises.writeFile(
+      path.join(baseDir, 'active.json'),
+      JSON.stringify({ version, dir: finalDir, stagedAt: Date.now() }, null, 2),
+      'utf8'
+    );
+
+    stagedOtaVersion = version;
+    const readyPayload = {
+      ok: true,
+      state: 'ready',
+      version,
+      mode: 'web-patch',
+      sizeBytes: zipBuf.length,
+      message: `Update v${version} ready (${(zipBuf.length / 1048576).toFixed(2)} MB) — restart to apply.`,
+    };
+    emitAutoUpdateStatus(readyPayload);
+    return readyPayload;
+  } catch (err) {
+    const failPayload = {
+      ok: false,
+      state: 'error',
+      version,
+      error: err.message || 'Failed to apply web patch',
+    };
+    emitAutoUpdateStatus(failPayload);
+    return failPayload;
+  } finally {
+    otaDownloadInProgress = false;
+  }
+}
+
+async function checkForUpdatesLowData(options = {}) {
+  const { manual = false, metered = false } = options;
+  const prefs = loadUpdatePrefs();
+  const cache = loadUpdateCache();
+  const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
+
+  const nativeVersion = app.getVersion();
+  let effectiveVersion = nativeVersion;
+  if (activeOtaState?.version && compareVersions(activeOtaState.version, effectiveVersion) > 0) {
+    effectiveVersion = activeOtaState.version;
+  }
+  if (stagedOtaVersion && compareVersions(stagedOtaVersion, effectiveVersion) > 0) {
+    effectiveVersion = stagedOtaVersion;
+  }
+
+  if (!manual && cache.lastCheckedAt && Date.now() - cache.lastCheckedAt < SIX_HOURS_MS && cache.manifest) {
+    const cachedWin = cache.manifest.windows || {};
+    const cachedRemote = String(cachedWin.version || cache.manifest.version || '').replace(/^v/i, '');
+    if (stagedOtaVersion && compareVersions(stagedOtaVersion, activeOtaState?.version || nativeVersion) > 0) {
+      return {
+        ok: true,
+        state: 'ready',
+        version: stagedOtaVersion,
+        currentVersion: activeOtaState?.version || nativeVersion,
+        mode: 'web-patch',
+        bytesTransferred: 0,
+      };
+    }
+    if (!cachedRemote || compareVersions(cachedRemote, effectiveVersion) <= 0) {
+      return {
+        ok: true,
+        state: 'up-to-date',
+        version: effectiveVersion,
+        currentVersion: effectiveVersion,
+        bytesTransferred: 0,
+        skippedCooldown: true,
+      };
+    }
+  }
+
+  try {
+    const { status, bytesTransferred, manifest } = await fetchManifestWithEtag();
+    const winInfo = manifest?.windows || {};
+    const remoteVersion = String(winInfo.version || manifest?.version || '').replace(/^v/i, '');
+
+    if (!remoteVersion || compareVersions(remoteVersion, effectiveVersion) <= 0) {
+      if (stagedOtaVersion && compareVersions(stagedOtaVersion, activeOtaState?.version || nativeVersion) > 0) {
+        return {
+          ok: true,
+          state: 'ready',
+          version: stagedOtaVersion,
+          currentVersion: activeOtaState?.version || nativeVersion,
+          mode: 'web-patch',
+          bytesTransferred,
+        };
+      }
+      return {
+        ok: true,
+        state: 'up-to-date',
+        version: effectiveVersion,
+        currentVersion: effectiveVersion,
+        httpStatus: status,
+        bytesTransferred,
+        manifest,
+      };
+    }
+
+    const minNative = winInfo.minNativeVersion || '';
+    const nativeCompatible = !minNative || compareVersions(nativeVersion, minNative) >= 0;
+    const canUseWebPatch = Boolean(!isDev && winInfo.webPatchUrl && nativeCompatible);
+
+    if (canUseWebPatch) {
+      if (prefs.autoUpdateEnabled && !metered) {
+        const staged = await downloadAndStageWebPatch({
+          version: remoteVersion,
+          webPatchUrl: winInfo.webPatchUrl,
+          webPatchSha256: winInfo.webPatchSha256,
+        });
+        return {
+          ...staged,
+          currentVersion: activeOtaState?.version || nativeVersion,
+          bytesTransferred,
+          downloadUrl: winInfo.downloadUrl,
+          fileName: winInfo.fileName,
+          webPatchUrl: winInfo.webPatchUrl,
+          webPatchSha256: winInfo.webPatchSha256,
+          webPatchSizeBytes: winInfo.webPatchSizeBytes,
+          notes: winInfo.notes,
+        };
+      }
+      const avail = {
+        ok: true,
+        state: 'available',
+        mode: 'web-patch',
+        version: remoteVersion,
+        currentVersion: activeOtaState?.version || nativeVersion,
+        webPatchUrl: winInfo.webPatchUrl,
+        webPatchSha256: winInfo.webPatchSha256,
+        webPatchSizeBytes: winInfo.webPatchSizeBytes,
+        downloadUrl: winInfo.downloadUrl,
+        fileName: winInfo.fileName,
+        notes: winInfo.notes,
+        bytesTransferred,
+      };
+      emitAutoUpdateStatus(avail);
+      return avail;
+    }
+
+    // Native binary update required: never auto-download ~120 MB silently; prompt user
+    const fullAvail = {
+      ok: true,
+      state: 'full-update-available',
+      mode: 'full-installer',
+      version: remoteVersion,
+      currentVersion: activeOtaState?.version || nativeVersion,
+      downloadUrl: winInfo.downloadUrl,
+      fileName: winInfo.fileName,
+      notes: winInfo.notes,
+      bytesTransferred,
+    };
+    emitAutoUpdateStatus(fullAvail);
+    return fullAvail;
+  } catch (err) {
+    return {
+      ok: false,
+      state: 'error',
+      currentVersion: effectiveVersion,
+      error: err.message || 'Offline or update check failed',
+    };
+  }
+}
+
 app.whenReady().then(() => {
+  initActiveOtaState();
   loadRoutingConfigFromDisk();
   startBuiltInLanServer();
   createOperatorWindow();
+
+  ipcMain.handle('freeworship:check-for-updates', async (_event, options) => {
+    return checkForUpdatesLowData(options || {});
+  });
+
+  ipcMain.handle('freeworship:apply-web-patch', async (_event, patchInfo) => {
+    if (!patchInfo || !patchInfo.webPatchUrl || !patchInfo.version) {
+      return { ok: false, error: 'Missing web patch URL or version' };
+    }
+    return downloadAndStageWebPatch(patchInfo);
+  });
+
+  ipcMain.handle('freeworship:relaunch-app', () => {
+    app.relaunch();
+    app.exit(0);
+    return { ok: true };
+  });
+
+  ipcMain.handle('freeworship:get-update-prefs', () => {
+    return {
+      ...loadUpdatePrefs(),
+      nativeVersion: app.getVersion(),
+      activeVersion: activeOtaState?.version || app.getVersion(),
+      stagedVersion: stagedOtaVersion,
+    };
+  });
+
+  ipcMain.handle('freeworship:set-update-prefs', (_event, nextPrefs) => {
+    return saveUpdatePrefs(nextPrefs || {});
+  });
 
   ipcMain.handle('freeworship:open-window', (_event, mode, options) => {
     const res = openOrFocusOutputWindow(mode, options || {});

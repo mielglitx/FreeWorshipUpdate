@@ -97,6 +97,10 @@ export const SongEditorModal: React.FC<SongEditorModalProps> = ({
       bpm,
       arrangement: arrangement.length > 0 ? arrangement : undefined,
       defaultBackgroundId: initialSong?.defaultBackgroundId || 'bg-aurora',
+      accompanimentAudioId: initialSong?.accompanimentAudioId,
+      accompanimentFileName: initialSong?.accompanimentFileName,
+      accompanimentCues: initialSong?.accompanimentCues,
+      accompanimentMode: initialSong?.accompanimentMode,
       slides: previewSlides,
     };
     onSave(savedSong, addToSchedule);

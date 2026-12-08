@@ -173,7 +173,9 @@ export type PcTourTopicId =
   | 'media-logo'
   | 'audio-pads'
   | 'layout-alerts'
-  | 'mobile-apple-qr';
+  | 'mobile-apple-qr'
+  | 'accompaniment-rehearsal'
+  | 'dual-bible';
 
 export interface PcTourTopicDefinition {
   id: PcTourTopicId;
@@ -305,9 +307,9 @@ export const PC_TOUR_TOPICS: PcTourTopicDefinition[] = [
       {
         id: 'med-01',
         selector: '[data-tour="pc-media-import-btn"]',
-        title: '1. Import Custom Photos & Motion Loops',
+        title: '1. Import or Drag & Drop Photos & Motion Loops',
         description:
-          'Click Import Media in the Media tab to bring in church photography or looping MP4 / WebM worship video backgrounds.',
+          'Click Import Media or drag & drop images (.jpg, .png, .gif, .webp, .svg) and videos (.mp4, .mov, .mkv, .avi, .webm) directly into the Media tab.',
         audioUrl: './tour-audio/med-01.mp3',
       },
       {
@@ -346,9 +348,9 @@ export const PC_TOUR_TOPICS: PcTourTopicDefinition[] = [
       {
         id: 'aud-02',
         selector: '[data-tour="pc-audio-player"]',
-        title: '2. Multi-Track Audio Player & Booth Fade Out',
+        title: '2. Multi-Track Audio Player, Drag-Drop & Fade Out',
         description:
-          'Load pre-service MP3/WAV tracks or click Fade Out to gently bring backing music down over 3 seconds before worship starts.',
+          'Drag & drop or load pre-service tracks (.mp3, .wav, .aac, .m4a, .flac), or click 3s Fade to smoothly bring backing music down before worship starts.',
         audioUrl: './tour-audio/aud-02.mp3',
       },
     ],
@@ -428,6 +430,114 @@ export const PC_TOUR_TOPICS: PcTourTopicDefinition[] = [
       },
     ],
   },
+  {
+    id: 'accompaniment-rehearsal',
+    shortLabel: '8. Accompaniment & Drag-Drop',
+    title: 'Accompaniment Studio, Auto-Shift Rehearsal & Drag-Drop Import',
+    badge: 'New',
+    description:
+      'Open Accomp from the Song List, record cue timestamps for auto-slide shifting, and drag & drop media or audio.',
+    steps: [
+      {
+        id: 'acc-01',
+        selector: '[data-tour="pc-song-accomp-btn"]',
+        title: '1. Song List "Accomp" Button & Quick Clicks',
+        description:
+          'Click "Accomp" right on any song card to open its Accompaniment & Rehearsal Studio, search by track filename or "rehearsed", single-click a song to inspect in Preview, or double-click a song to go Live.',
+        audioUrl: '',
+        tip: 'Single-click = Preview • Double-click = Live View • Accomp = Rehearsal Modal',
+      },
+      {
+        id: 'acc-02',
+        selector: '[data-tour="modal-accomp-audio"]',
+        title: '2. Attach or Drag & Drop Backing Track',
+        description:
+          'Click Attach Audio or drag & drop .mp3, .wav, .aac, .m4a, or .flac files directly anywhere inside the studio modal. Tracks are saved locally offline per song.',
+        audioUrl: '',
+        tip: 'Supports: .mp3 • .wav • .aac • .m4a • .flac',
+      },
+      {
+        id: 'acc-03',
+        selector: '[data-tour="modal-accomp-modes"]',
+        title: '3. Manual vs. Rehearsed Mode & Private Practice',
+        description:
+          'Switch between Manual Mode (play music while shifting slides yourself) and Rehearsed Mode (auto-shift slides at recorded timestamps). Keep Private Rehearsal active while practicing, or toggle Live Screens: ON to project live.',
+        audioUrl: '',
+        tip: 'Private Rehearsal keeps live congregation screens undisturbed while you practice',
+      },
+      {
+        id: 'acc-04',
+        selector: '[data-tour="modal-accomp-transport"]',
+        title: '4. Record Rehearsal Cue Timestamps',
+        description:
+          'Press Record Rehearsal — playback starts immediately. Press Space or → (or click slides) right when each verse or chorus enters, then click Stop & Save. You can also click Stamp Cue anytime during playback.',
+        audioUrl: '',
+        tip: 'Keys inside studio: Space / → Next Slide & Stamp • ← Previous • Esc Close',
+      },
+      {
+        id: 'acc-05',
+        selector: '[data-tour="modal-accomp-cues"]',
+        title: '5. Fine-Tune Recorded Timeline Cues',
+        description:
+          'Review every saved slide timestamp here. Click any cue row to jump to that point in the track, or nudge cue timings by ±0.5s. In Rehearsed playback, slides advance automatically with a live next-cue countdown.',
+        audioUrl: '',
+      },
+      {
+        id: 'acc-06',
+        selector: '[data-tour="pc-media-dropzone"]',
+        title: '6. Drag & Drop Media and Audio Importing',
+        description:
+          'Drag & drop image files (.jpg, .png, .gif, .webp, .svg), video loops (.mp4, .mov, .mkv, .avi, .webm), or audio tracks directly onto the Media or Audio/Pad panels or their sidebar tab buttons.',
+        audioUrl: '',
+        tip: 'Drop onto Media tab for images/videos • Drop onto Audio/Pad tab for audio tracks',
+      },
+    ],
+  },
+  {
+    id: 'dual-bible',
+    shortLabel: '9. Dual Bible Display',
+    title: 'Dual (Bilingual) Bible Display & Parallel Projection',
+    badge: 'New',
+    description:
+      'Display two Bible translations together (e.g. NIV + TLAB 1905) in lookup, Schedule, and 2nd/3rd Screens.',
+    steps: [
+      {
+        id: 'dual-01',
+        selector: '[data-tour="bible-primary-select"]',
+        title: '1. Select Your Primary Bible Translation',
+        description:
+          'Pick your primary Scripture version here—such as NIV, KJV, ESV, or NASB. This translation renders cleanly on the upper portion of every projected verse slide.',
+        audioUrl: '',
+        tip: 'Example: Set Primary = NIV • Secondary = + TLAB 1905',
+      },
+      {
+        id: 'dual-02',
+        selector: '[data-tour="bible-secondary-select"]',
+        title: '2. Enable "+ 2nd" Secondary Translation',
+        description:
+          'Click "+ 2nd: Off" and pick a second Bible translation like "+ TLAB 1905" or "+ MBB 1901" to activate Dual Bible Display. Choose "+ 2nd: Off" anytime to switch back to single-Bible projection.',
+        audioUrl: '',
+        tip: 'All 66 books load offline for bilingual display across both translations',
+      },
+      {
+        id: 'dual-03',
+        selector: '[data-tour="bible-lookup-input"]',
+        title: '3. Search & Preview Stacked Bilingual Verses',
+        description:
+          'Type any book, reference like "John 3:16", or keyword. Every verse card below previews both your primary translation and italic gold secondary translation stacked together.',
+        audioUrl: '',
+      },
+      {
+        id: 'dual-04',
+        selector: '[data-tour="bible-action-bar"]',
+        title: '4. Schedule or Project Dual-Language Slides Live',
+        description:
+          'Select one verse or use Select Range / Shift+Click for multiple verses, then click + Schedule or Go Live (or double-click any verse) to show both languages simultaneously on the 2nd Screen projector and 3rd Stage Monitor.',
+        audioUrl: '',
+        tip: 'Output shows Primary above, Secondary in italic gold below, and "Book C:V (NIV + TLAB 1905)"',
+      },
+    ],
+  },
 ];
 
 interface LiveInterfaceTourOverlayProps {
@@ -468,6 +578,7 @@ export const LiveInterfaceTourOverlay: React.FC<LiveInterfaceTourOverlayProps> =
   const isPlayingRef = useRef(isPlaying);
   isPlayingRef.current = isPlaying;
   const audioEndedForStepRef = useRef(false);
+  const usingSpeechSynthRef = useRef(false);
   const prevIsPlayingRef = useRef(isPlaying);
 
   // Stable identity across parent re-renders that recreate `steps` inline
@@ -483,6 +594,12 @@ export const LiveInterfaceTourOverlay: React.FC<LiveInterfaceTourOverlayProps> =
 
   const stopAudioAndTimers = () => {
     clearAdvanceTimer();
+    if (usingSpeechSynthRef.current && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {}
+    }
+    usingSpeechSynthRef.current = false;
     if (audioRef.current) {
       try {
         audioRef.current.pause();
@@ -583,6 +700,44 @@ export const LiveInterfaceTourOverlay: React.FC<LiveInterfaceTourOverlayProps> =
     const step = stepsRef.current[stepIdx] || stepsRef.current[0];
     if (!isOpen || !step) return;
 
+    const speakStepWithWebSpeech = () => {
+      if (
+        audioEnabled &&
+        typeof window !== 'undefined' &&
+        'speechSynthesis' in window &&
+        typeof SpeechSynthesisUtterance !== 'undefined'
+      ) {
+        try {
+          window.speechSynthesis.cancel();
+          const spokenTitle = step.title.replace(/^\d+\.\s*/, '');
+          const utterance = new SpeechSynthesisUtterance(`${spokenTitle}. ${step.description}`);
+          utterance.rate = 1.0;
+          usingSpeechSynthRef.current = true;
+          utterance.onstart = () => setIsSpeaking(true);
+          utterance.onend = () => {
+            if (!usingSpeechSynthRef.current) return;
+            usingSpeechSynthRef.current = false;
+            audioEndedForStepRef.current = true;
+            setIsSpeaking(false);
+            scheduleAdvance(850);
+          };
+          utterance.onerror = () => {
+            if (!usingSpeechSynthRef.current) return;
+            usingSpeechSynthRef.current = false;
+            audioEndedForStepRef.current = true;
+            setIsSpeaking(false);
+            scheduleAdvance(5500);
+          };
+          window.speechSynthesis.speak(utterance);
+          return;
+        } catch {
+          usingSpeechSynthRef.current = false;
+        }
+      }
+      audioEndedForStepRef.current = true;
+      scheduleAdvance(5500);
+    };
+
     if (audioEnabled && step.audioUrl) {
       const audio = new Audio(step.audioUrl);
       audioRef.current = audio;
@@ -594,18 +749,16 @@ export const LiveInterfaceTourOverlay: React.FC<LiveInterfaceTourOverlayProps> =
         scheduleAdvance(850);
       };
       audio.onerror = () => {
-        audioEndedForStepRef.current = true;
-        setIsSpeaking(false);
-        scheduleAdvance(5000);
+        speakStepWithWebSpeech();
       };
       audio.play().catch(() => {
-        audioEndedForStepRef.current = true;
-        setIsSpeaking(false);
-        scheduleAdvance(5000);
+        speakStepWithWebSpeech();
       });
+    } else if (audioEnabled) {
+      speakStepWithWebSpeech();
     } else {
       audioEndedForStepRef.current = true;
-      scheduleAdvance(5000);
+      scheduleAdvance(5500);
     }
 
     return () => stopAudioAndTimers();
@@ -622,6 +775,13 @@ export const LiveInterfaceTourOverlay: React.FC<LiveInterfaceTourOverlayProps> =
 
     if (!isPlaying) {
       clearAdvanceTimer();
+      if (usingSpeechSynthRef.current && 'speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.pause();
+          setIsSpeaking(false);
+        } catch {}
+        return;
+      }
       const audio = audioRef.current;
       if (audio && !audio.paused && !audio.ended) {
         try {
@@ -632,12 +792,19 @@ export const LiveInterfaceTourOverlay: React.FC<LiveInterfaceTourOverlayProps> =
     }
 
     // Resumed via Play button
+    if (usingSpeechSynthRef.current && 'speechSynthesis' in window && audioEnabled) {
+      try {
+        window.speechSynthesis.resume();
+        setIsSpeaking(true);
+      } catch {}
+      return;
+    }
     const audio = audioRef.current;
     if (audio && audio.paused && !audio.ended && audioEnabled) {
       audio.play().catch(() => {
         audioEndedForStepRef.current = true;
         setIsSpeaking(false);
-        scheduleAdvance(5000);
+        scheduleAdvance(5500);
       });
     } else if (audioEndedForStepRef.current && !advanceTimerRef.current) {
       if (stepIdxRef.current + 1 < stepsRef.current.length) {
@@ -667,7 +834,6 @@ export const LiveInterfaceTourOverlay: React.FC<LiveInterfaceTourOverlayProps> =
   if (!isOpen || !currentStep) return null;
 
   const replayAudio = () => {
-    if (!currentStep.audioUrl) return;
     setAudioEnabled(true);
     setReplayNonce((n) => n + 1);
   };
@@ -857,10 +1023,10 @@ export const LiveInterfaceTourOverlay: React.FC<LiveInterfaceTourOverlayProps> =
                   onOpenWrittenGuide();
                 }}
                 className="px-2 py-1.5 bg-booth-850 hover:bg-booth-800 border border-booth-700 text-slate-300 font-bold text-[11px] flex items-center gap-1"
-                title="Open written Help manual"
+                title="Return to All Video & Live Tours"
               >
                 <BookOpen className="w-3 h-3 text-sky-400" />
-                <span className="hidden sm:inline">Manual</span>
+                <span className="hidden sm:inline">All Tours</span>
               </button>
             )}
           </div>

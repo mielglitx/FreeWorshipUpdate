@@ -25,6 +25,13 @@ export interface Slide {
   backgroundOverrideId?: string;
 }
 
+export type AccompanimentMode = 'manual' | 'rehearsed';
+
+export interface AccompanimentCue {
+  timeSec: number;
+  slideIndex: number;
+}
+
 export interface SongItem {
   id: string;
   title: string;
@@ -34,6 +41,10 @@ export interface SongItem {
   bpm?: number;
   arrangement?: string[]; // Reusable section tag play order (e.g. ["Verse 1", "Chorus", "Verse 2", "Chorus"])
   defaultBackgroundId?: string;
+  accompanimentAudioId?: string;
+  accompanimentFileName?: string;
+  accompanimentCues?: AccompanimentCue[];
+  accompanimentMode?: AccompanimentMode;
   slides: Slide[];
 }
 
@@ -229,6 +240,10 @@ export interface ScheduleItem {
   bpm?: number;
   backgroundId: string;
   themeId: string;
+  accompanimentAudioId?: string;
+  accompanimentFileName?: string;
+  accompanimentCues?: AccompanimentCue[];
+  accompanimentMode?: AccompanimentMode;
   slides: Slide[];
   notes?: string;
 }

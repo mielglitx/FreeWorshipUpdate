@@ -48,6 +48,8 @@ const SCENE_TITLES: Array<{ id: number; label: string; badge: string }> = [
   { id: 1, label: '2. Go Live & Panic Keys', badge: 'PC' },
   { id: 2, label: '3. QR & Scan PC Connect', badge: 'PC + Android' },
   { id: 3, label: '4. Android Control & Add', badge: 'Android' },
+  { id: 4, label: '5. Dual Bible Display', badge: 'NEW' },
+  { id: 5, label: '6. Accompaniment & Drag-Drop', badge: 'NEW' },
 ];
 
 export const HowToUseModal: React.FC<HowToUseModalProps> = ({
@@ -178,7 +180,53 @@ export const HowToUseModal: React.FC<HowToUseModalProps> = ({
     },
   ];
 
-  const allStepLists = [scene0Steps, scene1Steps, scene2Steps, scene3Steps];
+  const scene4Steps: SceneStepInfo[] = [
+    {
+      title: 'Step 1 — Open Bible Tab & Select Primary Translation',
+      subtitle:
+        'Pick your main Scripture translation (such as NIV, KJV, ESV, or NASB) in the first dropdown at the top of the Bible tab.',
+    },
+    {
+      title: 'Step 2 — Enable "+ 2nd" Secondary Translation (e.g. + TLAB 1905)',
+      subtitle:
+        'Switch the second dropdown from "+ 2nd: Off" to "+ TLAB 1905" (or "+ MBB 1901"). Every verse card immediately previews both translations stacked together.',
+    },
+    {
+      title: 'Step 3 — Search Passage & Click + Schedule or Go Live',
+      subtitle:
+        'Type a reference like "John 3:16" (or Shift+Click / Select Range for multiple verses), then click + Schedule or Go Live (or double-click any verse).',
+    },
+    {
+      title: 'Step 4 — Stacked Dual-Bible Projection on 2nd & 3rd Screens',
+      subtitle:
+        'Both translations project cleanly at once: Primary on top in white, Secondary below in italic gold, with combined label "John 3:16 (NIV + TLAB 1905)". Set "+ 2nd: Off" anytime to return to single-Bible mode.',
+    },
+  ];
+
+  const scene5Steps: SceneStepInfo[] = [
+    {
+      title: 'Step 1 — Click "Accomp" on Any Song Card',
+      subtitle:
+        'Open Accompaniment & Rehearsal Studio straight from any song in your Song List. Single-click a song for Preview, or double-click a song to go Live.',
+    },
+    {
+      title: 'Step 2 — Drag & Drop or Attach Backing Audio',
+      subtitle:
+        'Attach or drag & drop .mp3, .wav, .aac, .m4a, or .flac files onto the studio modal to store backing tracks offline per song.',
+    },
+    {
+      title: 'Step 3 — Record Rehearsal Cues with Space / →',
+      subtitle:
+        'Click Record Rehearsal and press Space / → (or click slides) as each lyric enters, then press Stop & Save (or click Stamp Cue anytime).',
+    },
+    {
+      title: 'Step 4 — Auto-Shift in Rehearsed Mode & Drag-Drop Media',
+      subtitle:
+        'In Rehearsed mode, slides shift automatically at recorded cue timestamps (with ±0.5s fine-tuning). Outside the studio, drag & drop photos, videos, or audio onto Media or Audio/Pad.',
+    },
+  ];
+
+  const allStepLists = [scene0Steps, scene1Steps, scene2Steps, scene3Steps, scene4Steps, scene5Steps];
   const currentStepInfo = allStepLists[sceneIndex][stepTick % 4];
 
   return (
@@ -198,10 +246,10 @@ export const HowToUseModal: React.FC<HowToUseModalProps> = ({
             </div>
             <div className="min-w-0">
               <h2 className="font-display font-black text-white text-sm sm:text-base truncate">
-                How to Use FreeWorship — Animated Guide (PC &amp; Android)
+                FreeWorship Tour Center &amp; How to Use Guide
               </h2>
               <p className="text-[11px] text-slate-400 truncate">
-                Interactive visual walkthrough, UI map, and step-by-step Wi-Fi connection tutorial
+                All animated video tours, live on-interface voice tours, UI map, and workflow guides in one place
               </p>
             </div>
           </div>
@@ -239,7 +287,7 @@ export const HowToUseModal: React.FC<HowToUseModalProps> = ({
             }`}
           >
             <Play className="w-3.5 h-3.5" />
-            <span>Animated Tour</span>
+            <span>All Video &amp; Live Tours</span>
           </button>
 
           <button
@@ -307,15 +355,26 @@ export const HowToUseModal: React.FC<HowToUseModalProps> = ({
                         key={topic.id}
                         type="button"
                         onClick={() => onStartLiveTour(topic.id)}
-                        className="p-2.5 rounded-lg bg-booth-900/90 hover:bg-booth-800 border border-booth-700 hover:border-amber-400/80 text-left flex flex-col justify-between gap-1.5 transition group"
+                        className={`p-2.5 rounded-lg bg-booth-900/90 hover:bg-booth-800 border text-left flex flex-col justify-between gap-1.5 transition group ${
+                          topic.badge === 'New'
+                            ? 'border-emerald-500/60 hover:border-emerald-400'
+                            : 'border-booth-700 hover:border-amber-400/80'
+                        }`}
                       >
                         <div className="flex items-center justify-between gap-1">
                           <span className="text-[11px] font-black text-white group-hover:text-amber-300 leading-tight">
                             {topic.shortLabel}
                           </span>
-                          <span className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[9px] font-black uppercase shrink-0">
-                            {topic.steps.length}
-                          </span>
+                          <div className="flex items-center gap-1 shrink-0">
+                            {topic.badge === 'New' && (
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-500 text-black text-[9px] font-black uppercase">
+                                NEW
+                              </span>
+                            )}
+                            <span className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[9px] font-black uppercase">
+                              {topic.steps.length}
+                            </span>
+                          </div>
                         </div>
                         <p className="text-[10px] text-slate-400 leading-snug line-clamp-2">
                           {topic.description}
@@ -934,6 +993,385 @@ export const HowToUseModal: React.FC<HowToUseModalProps> = ({
                   </div>
                 )}
 
+                {/* SCENE 4: DUAL (BILINGUAL) BIBLE DISPLAY VIDEO TOUR */}
+                {sceneIndex === 4 && (
+                  <div className="space-y-2.5 min-h-[245px]">
+                    {/* Simulated Video Tour Player Progress Strip */}
+                    <div className="flex items-center justify-between gap-2 bg-booth-950 border border-booth-800 px-2.5 py-1.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="px-1.5 py-0.5 bg-emerald-500 text-black font-black text-[9px] uppercase tracking-wider shrink-0">
+                          VIDEO TOUR
+                        </span>
+                        <span className="text-[10px] font-bold text-slate-200 truncate">
+                          Dual (Bilingual) Bible Display • Frame {(stepTick % 4) + 1} of 4
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <div className="w-20 sm:w-28 h-1.5 bg-booth-800 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-emerald-400 transition-all duration-500"
+                            style={{ width: `${(((stepTick % 4) + 1) / 4) * 100}%` }}
+                          />
+                        </div>
+                        {onStartLiveTour && platform === 'pc' && (
+                          <button
+                            type="button"
+                            onClick={() => onStartLiveTour('dual-bible')}
+                            className="px-2 py-0.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[9px] flex items-center gap-1 transition"
+                            title="Walk through the live buttons in the Bible tab with voice narration"
+                          >
+                            <Play className="w-2.5 h-2.5 fill-current" />
+                            <span>Live Spotlight</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
+                      {/* Left 6 cols: Simulated Bible Lookup Bar & Dual-Language Verse Preview */}
+                      <div className="md:col-span-6 bg-booth-900 border-2 border-booth-700 p-3 space-y-2.5 flex flex-col justify-between">
+                        <div className="space-y-2">
+                          <div className="text-[10px] font-black uppercase text-amber-300 flex items-center gap-1.5">
+                            <BookOpen className="w-3.5 h-3.5 text-emerald-400" />
+                            <span>Left Panel • Bible Tab (66 Books Offline)</span>
+                          </div>
+
+                          {/* Simulated Primary + Secondary Dropdown + Search Input */}
+                          <div className="flex items-center gap-1 text-[10px]">
+                            <div
+                              onClick={() => {
+                                setStepTick(0);
+                                setIsPlaying(false);
+                              }}
+                              className={`px-2 py-1.5 rounded border font-bold cursor-pointer transition ${
+                                stepTick === 0
+                                  ? 'border-amber-400 bg-amber-500 text-black scale-105 shadow'
+                                  : 'border-booth-700 bg-booth-950 text-amber-300'
+                              }`}
+                            >
+                              NIV ▾
+                            </div>
+
+                            <div
+                              onClick={() => {
+                                setStepTick(1);
+                                setIsPlaying(false);
+                              }}
+                              className={`px-2 py-1.5 rounded border font-bold cursor-pointer transition ${
+                                stepTick === 1
+                                  ? 'border-emerald-400 bg-emerald-500 text-black scale-105 shadow animate-fw-tap'
+                                  : stepTick >= 1
+                                  ? 'border-emerald-500/70 bg-emerald-950/60 text-emerald-300'
+                                  : 'border-booth-700 bg-booth-950 text-slate-400'
+                              }`}
+                            >
+                              {stepTick >= 1 ? '+ TLAB 1905 ▾' : '+ 2nd: Off ▾'}
+                            </div>
+
+                            <div
+                              onClick={() => {
+                                setStepTick(2);
+                                setIsPlaying(false);
+                              }}
+                              className={`flex-1 px-2 py-1.5 rounded border font-mono truncate cursor-pointer transition ${
+                                stepTick === 2
+                                  ? 'border-sky-400 bg-sky-950/50 text-white'
+                                  : 'border-booth-700 bg-booth-950 text-slate-300'
+                              }`}
+                            >
+                              {stepTick >= 2 ? 'John 3:16' : 'Search verse or book...'}
+                            </div>
+                          </div>
+
+                          {/* Simulated Dual Verse Browser Card */}
+                          <div className="p-2.5 rounded-lg bg-booth-950 border border-booth-800 space-y-1.5">
+                            <div className="flex items-center justify-between text-[9px]">
+                              <span className="font-bold text-emerald-300">John 3:16 (NIV)</span>
+                              {stepTick >= 2 && (
+                                <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">
+                                  ✓ Selected
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[10px] text-slate-200 leading-snug">
+                              For God so loved the world that he gave his one and only Son...
+                            </p>
+                            {stepTick >= 1 ? (
+                              <p className="text-[10px] text-amber-200/95 italic pt-1 border-t border-booth-800 leading-snug animate-fade-in">
+                                <span className="not-italic font-bold text-[9px] text-amber-400 mr-1">
+                                  [TLAB 1905]
+                                </span>
+                                Sapagka&apos;t gayon na lamang ang pagsinta ng Dios sa sanglibutan...
+                              </p>
+                            ) : (
+                              <p className="text-[9px] text-slate-500 italic pt-1 border-t border-booth-800">
+                                Single-language mode — select &ldquo;+ 2nd&rdquo; to preview secondary translation
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Simulated Schedule / Go Live Action Row */}
+                        <div className="flex items-center justify-end gap-1.5">
+                          <span
+                            className={`px-2 py-1 rounded text-[9px] font-bold border ${
+                              stepTick === 2
+                                ? 'bg-booth-800 border-amber-400 text-amber-300'
+                                : 'bg-booth-950 border-booth-700 text-slate-300'
+                            }`}
+                          >
+                            + John 3:16
+                          </span>
+                          <span
+                            onClick={() => {
+                              setStepTick(3);
+                              setIsPlaying(false);
+                            }}
+                            className={`px-2.5 py-1 rounded text-[9px] font-black cursor-pointer transition ${
+                              stepTick >= 2
+                                ? 'bg-emerald-500 text-black shadow animate-fw-tap'
+                                : 'bg-booth-800 text-slate-300'
+                            }`}
+                          >
+                            Go Live →
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Right 6 cols: Simulated 2nd Screen Projector & 3rd Stage Monitor Output */}
+                      <div
+                        onClick={() => {
+                          setStepTick(3);
+                          setIsPlaying(false);
+                        }}
+                        className={`md:col-span-6 border-2 p-3 flex flex-col justify-between gap-2 cursor-pointer transition ${
+                          stepTick === 3
+                            ? 'bg-gradient-to-br from-slate-950 via-booth-950 to-emerald-950/35 border-emerald-400 shadow-lg shadow-emerald-500/20'
+                            : 'bg-black/90 border-booth-700'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between text-[9px]">
+                          <span className="font-black uppercase text-emerald-300 flex items-center gap-1">
+                            <Tv className="w-3.5 h-3.5" />
+                            <span>2nd Screen Projector &amp; 3rd Monitor</span>
+                          </span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded font-black uppercase ${
+                              stepTick >= 2
+                                ? 'bg-emerald-500 text-black'
+                                : 'bg-booth-800 text-slate-400'
+                            }`}
+                          >
+                            {stepTick >= 2 ? 'DUAL ON AIR' : 'STANDBY'}
+                          </span>
+                        </div>
+
+                        <div className="flex-1 rounded-lg bg-gradient-to-b from-slate-900 to-black border border-white/15 p-3 flex flex-col items-center justify-center text-center space-y-2">
+                          {stepTick >= 2 ? (
+                            <div className="space-y-1.5 animate-fade-in">
+                              <p className="text-[11px] font-bold text-white leading-snug">
+                                16 For God so loved the world that he gave his one and only Son...
+                              </p>
+                              <div className="pt-1.5 border-t border-white/20">
+                                <p className="text-[10px] font-semibold italic text-amber-200 leading-snug">
+                                  16 Sapagka&apos;t gayon na lamang ang pagsinta ng Dios sa sanglibutan, na ibinigay niya ang kaniyang bugtong na Anak...
+                                </p>
+                              </div>
+                              <div className="text-[9px] font-bold text-amber-400 pt-0.5">
+                                John 3:16 (NIV + TLAB 1905)
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="space-y-1 text-slate-400">
+                              <p className="text-[11px] font-semibold text-white">
+                                16 For God so loved the world that he gave his one and only Son...
+                              </p>
+                              <div className="text-[9px] text-amber-300">John 3:16 (NIV)</div>
+                              <div className="text-[9px] text-slate-500 pt-1">
+                                Turn on &ldquo;+ 2nd&rdquo; to stack a 2nd translation underneath
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="text-[9px] text-slate-300 flex items-center justify-between">
+                          <span>Switch &ldquo;+ 2nd: Off&rdquo; anytime for single-Bible slides</span>
+                          <span className="text-emerald-300 font-bold">NIV + TLAB 1905</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* SCENE 5: ACCOMPANIMENT STUDIO & DRAG-DROP VIDEO TOUR */}
+                {sceneIndex === 5 && (
+                  <div className="space-y-2.5 min-h-[245px]">
+                    <div className="flex items-center justify-between gap-2 bg-booth-950 border border-booth-800 px-2.5 py-1.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="px-1.5 py-0.5 bg-amber-500 text-black font-black text-[9px] uppercase tracking-wider shrink-0">
+                          VIDEO TOUR
+                        </span>
+                        <span className="text-[10px] font-bold text-slate-200 truncate">
+                          Accompaniment Rehearsal Studio &amp; Drag-Drop Media • Frame {(stepTick % 4) + 1} of 4
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <div className="w-20 sm:w-28 h-1.5 bg-booth-800 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-amber-400 transition-all duration-500"
+                            style={{ width: `${(((stepTick % 4) + 1) / 4) * 100}%` }}
+                          />
+                        </div>
+                        {onStartLiveTour && platform === 'pc' && (
+                          <button
+                            type="button"
+                            onClick={() => onStartLiveTour('accompaniment-rehearsal')}
+                            className="px-2 py-0.5 rounded bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[9px] flex items-center gap-1 transition"
+                            title="Walk through the live buttons with voice narration"
+                          >
+                            <Play className="w-2.5 h-2.5 fill-current" />
+                            <span>Live Spotlight</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
+                      {/* Left 5 cols: Song Card Accomp Button & Library Drag-Drop */}
+                      <div className="md:col-span-5 bg-booth-900 border-2 border-booth-700 p-3 space-y-2.5 flex flex-col justify-between">
+                        <div className="space-y-2">
+                          <div className="text-[10px] font-black uppercase text-amber-300 flex items-center gap-1.5">
+                            <Music className="w-3.5 h-3.5" />
+                            <span>Song List Card &amp; Media Dropzones</span>
+                          </div>
+                          <div
+                            onClick={() => {
+                              setStepTick(0);
+                              setIsPlaying(false);
+                            }}
+                            className={`p-2.5 rounded-lg border cursor-pointer transition space-y-1.5 ${
+                              stepTick === 0
+                                ? 'bg-booth-950 border-amber-400 shadow'
+                                : 'bg-booth-950/80 border-booth-800'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-[10px] font-bold text-white truncate">
+                                Amazing Grace (Key: G)
+                              </span>
+                              <span
+                                className={`px-1.5 py-0.5 rounded text-[9px] font-bold border flex items-center gap-1 ${
+                                  stepTick === 0
+                                    ? 'bg-emerald-500 text-black border-emerald-300 animate-fw-tap'
+                                    : 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40'
+                                }`}
+                              >
+                                ♪ Accomp {stepTick >= 2 ? '4' : ''}
+                              </span>
+                            </div>
+                            <div className="text-[9px] text-slate-400">
+                              Click = Preview • Double-click = Go Live
+                            </div>
+                          </div>
+
+                          <div
+                            onClick={() => {
+                              setStepTick(3);
+                              setIsPlaying(false);
+                            }}
+                            className={`p-2 rounded-lg border border-dashed text-[9px] cursor-pointer transition ${
+                              stepTick === 3
+                                ? 'border-sky-400 bg-sky-950/30 text-sky-200 font-bold'
+                                : 'border-booth-700 bg-booth-950/50 text-slate-400'
+                            }`}
+                          >
+                            Drag &amp; drop images/videos onto <strong>Media</strong> or audio tracks onto <strong>Audio/Pad</strong>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Right 7 cols: Accompaniment Studio Timeline & Cues */}
+                      <div className="md:col-span-7 bg-booth-900 border-2 border-booth-700 p-3 space-y-2.5 flex flex-col justify-between">
+                        <div className="flex items-center justify-between gap-1.5 text-[9px]">
+                          <span className="font-black uppercase text-emerald-300">
+                            Accompaniment &amp; Rehearsal Studio
+                          </span>
+                          <div className="flex items-center gap-1">
+                            <span
+                              className={`px-1.5 py-0.5 rounded font-bold ${
+                                stepTick >= 2 ? 'bg-emerald-500 text-black' : 'bg-amber-500 text-black'
+                              }`}
+                            >
+                              {stepTick >= 2 ? 'Rehearsed Mode' : 'Manual Mode'}
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded bg-booth-950 border border-booth-700 text-slate-300">
+                              Private Rehearsal
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 text-[9px] flex-wrap">
+                          <span
+                            onClick={() => {
+                              setStepTick(1);
+                              setIsPlaying(false);
+                            }}
+                            className={`px-2 py-1 rounded font-bold cursor-pointer ${
+                              stepTick === 1
+                                ? 'bg-amber-400 text-black animate-fw-tap'
+                                : 'bg-booth-950 border border-booth-700 text-amber-300'
+                            }`}
+                          >
+                            {stepTick >= 1 ? '♪ Track Attached (.mp3/.wav/.flac)' : '+ Attach / Drop Audio'}
+                          </span>
+                          <span
+                            onClick={() => {
+                              setStepTick(2);
+                              setIsPlaying(false);
+                            }}
+                            className={`px-2 py-1 rounded font-bold cursor-pointer ${
+                              stepTick === 2
+                                ? 'bg-rose-600 text-white animate-pulse'
+                                : 'bg-rose-950/60 border border-rose-500/40 text-rose-200'
+                            }`}
+                          >
+                            {stepTick === 2 ? '● Recording Space / →' : '● Record Rehearsal'}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-1.5 text-[9px]">
+                          {[
+                            { tag: '1. Verse 1', time: '0:08' },
+                            { tag: '2. Chorus', time: '0:34' },
+                            { tag: '3. Verse 2', time: '1:02' },
+                          ].map((cue, cIdx) => (
+                            <div
+                              key={cue.tag}
+                              className={`p-1.5 rounded border ${
+                                stepTick >= 2 && cIdx === (stepTick === 3 ? 1 : 0)
+                                  ? 'bg-emerald-950/60 border-emerald-400 text-emerald-200 font-bold'
+                                  : 'bg-booth-950 border-booth-800 text-slate-300'
+                              }`}
+                            >
+                              <div className="truncate">{cue.tag}</div>
+                              <div className="font-mono text-emerald-300">
+                                {stepTick >= 2 ? cue.time : '--:--'}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="text-[9px] text-slate-300 flex items-center justify-between">
+                          <span>Fine-tune cue timings by ±0.5s or Stamp Cue live</span>
+                          <span className="text-emerald-300 font-bold">
+                            {stepTick === 3 ? 'Auto-shift Ready' : 'Space / → Stamps Cue'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 {/* Animated Step Caption & Progress Dots */}
                 <div className="pt-2.5 border-t border-booth-800 flex items-center justify-between gap-3 flex-wrap">
                   <div className="min-w-0 flex-1">
@@ -1012,7 +1450,7 @@ export const HowToUseModal: React.FC<HowToUseModalProps> = ({
                 <ul className="space-y-2">
                   <li>
                     <strong className="text-amber-300">Songs Tab:</strong>{' '}
-                    Search your worship song bank, click <strong>+ New</strong> to author songs with chords and section tags, single-click to inspect in <strong>Preview</strong>, double-click to project live immediately, or click <strong>+ Schedule</strong> / drag into the right-hand Run-of-Show.
+                    Search your worship song bank (including track filename or <code>rehearsed</code>), click <strong>Accomp</strong> on any song card to open the Accompaniment &amp; Rehearsal Studio, single-click to inspect in <strong>Preview</strong>, double-click to project live immediately, or click <strong>+ Schedule</strong> / drag into the right-hand Run-of-Show.
                   </li>
                   <li>
                     <strong className="text-emerald-300">Bible Tab:</strong>{' '}
@@ -1020,11 +1458,11 @@ export const HowToUseModal: React.FC<HowToUseModalProps> = ({
                   </li>
                   <li>
                     <strong className="text-sky-300">Media Tab:</strong>{' '}
-                    Built-in motion loops, dark gradients, custom image/MP4/WebM video uploads, and Default Sanctuary Logo selection. Drag media directly onto schedule items or assign defaults for songs and scripture.
+                    Built-in motion loops, dark gradients, drag-and-drop image (<code>.jpg/.png/.gif/.webp/.svg</code>) and video (<code>.mp4/.mov/.mkv/.avi/.webm</code>) importing, and Default Sanctuary Logo selection. Drag media directly onto schedule items or assign defaults for songs and scripture.
                   </li>
                   <li>
                     <strong className="text-purple-300">Audio Tab:</strong>{' '}
-                    Built-in worship pads and backing track player for pre-service music or altar call underscore.
+                    Built-in 12-key cathedral worship pads plus drag-and-drop multi-track audio player (<code>.mp3/.wav/.aac/.m4a/.flac</code>) with smooth 3-second fade-out.
                   </li>
                   <li>
                     <strong className="text-pink-300">Themes Tab:</strong>{' '}
@@ -1096,6 +1534,48 @@ export const HowToUseModal: React.FC<HowToUseModalProps> = ({
                   </li>
                   <li>
                     <strong>Spontaneous Changes &amp; Panic Keys:</strong> Press <kbd className="px-1.5 py-0.5 rounded bg-booth-800 font-mono">B</kbd> (Blackout), <kbd className="px-1.5 py-0.5 rounded bg-booth-800 font-mono">L</kbd> (Logo), <kbd className="px-1.5 py-0.5 rounded bg-booth-800 font-mono">C</kbd> (Clear Text), or <kbd className="px-1.5 py-0.5 rounded bg-booth-800 font-mono">Esc</kbd> (Restore).
+                  </li>
+                </ol>
+              </div>
+
+              <div className="bg-booth-950 border border-sky-500/30 rounded-xl p-4 space-y-3">
+                <h3 className="text-sm font-black text-sky-300 flex items-center gap-2 border-b border-booth-800 pb-2">
+                  <Music className="w-4 h-4" />
+                  <span>Using Accompaniment &amp; Rehearsal Studio + Drag-and-Drop Media</span>
+                </h3>
+                <ol className="space-y-2 list-decimal list-inside">
+                  <li>
+                    <strong>Open Accomp Studio:</strong> Click the <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">Accomp</span> button directly on any song card in the Song List.
+                  </li>
+                  <li>
+                    <strong>Attach or Drag &amp; Drop Track:</strong> Drag &amp; drop an audio file (<code>.mp3</code>, <code>.wav</code>, <code>.aac</code>, <code>.m4a</code>, <code>.flac</code>) onto the studio modal (or click <strong>Attach Audio</strong>).
+                  </li>
+                  <li>
+                    <strong>Record Rehearsal Cues:</strong> Click <strong>Record Rehearsal</strong> and press <kbd className="px-1.5 py-0.5 rounded bg-booth-800 font-mono text-amber-300">Space</kbd> / <kbd className="px-1.5 py-0.5 rounded bg-booth-800 font-mono text-amber-300">→</kbd> when each lyric enters, then press <strong>Stop &amp; Save</strong>.
+                  </li>
+                  <li>
+                    <strong>Play in Rehearsed Mode &amp; Drag-Drop Library Media:</strong> In <strong>Rehearsed</strong> mode, slides auto-shift at your saved timestamps (fine-tune cues by <code>±0.5s</code>; toggle <strong>Live Screens: ON</strong> when ready). Outside the modal, drag &amp; drop photos, videos, or audio files straight onto the <strong>Media</strong> or <strong>Audio/Pad</strong> panels.
+                  </li>
+                </ol>
+              </div>
+
+              <div className="bg-booth-950 border border-emerald-500/30 rounded-xl p-4 space-y-3">
+                <h3 className="text-sm font-black text-emerald-300 flex items-center gap-2 border-b border-booth-800 pb-2">
+                  <BookOpen className="w-4 h-4" />
+                  <span>Using Dual (Bilingual) Bible Display</span>
+                </h3>
+                <ol className="space-y-2 list-decimal list-inside">
+                  <li>
+                    <strong>Pick Primary Translation:</strong> Open the <strong>Bible</strong> tab and select your main version (e.g. <code>NIV</code> or <code>KJV</code>) in the left dropdown.
+                  </li>
+                  <li>
+                    <strong>Enable &ldquo;+ 2nd&rdquo; Translation:</strong> Change the second dropdown from <code>+ 2nd: Off</code> to <code>+ TLAB 1905</code> or <code>+ MBB 1901</code>. Both languages preview together on every verse card.
+                  </li>
+                  <li>
+                    <strong>Search &amp; Select Range:</strong> Type <code>John 3:16</code> or use <strong>Select Range</strong> / <kbd className="px-1.5 py-0.5 rounded bg-booth-800 font-mono text-amber-300">Shift+Click</kbd>.
+                  </li>
+                  <li>
+                    <strong>Schedule or Project Live:</strong> Click <strong>+ Schedule</strong> or <strong>Go Live</strong> (or double-click a verse). Both translations stack automatically on the 2nd Screen projector and 3rd Stage Monitor.
                   </li>
                 </ol>
               </div>

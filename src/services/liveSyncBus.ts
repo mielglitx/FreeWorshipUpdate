@@ -100,6 +100,45 @@ declare global {
       loadUserSongs?: () => Promise<{ ok: boolean; data?: string | null; error?: string }>;
       loadBuiltInBibleFile?: (fileName: string) => Promise<string | null>;
       downloadAndInstallUpdate?: (url: string) => Promise<{ ok: boolean; error?: string }>;
+      checkForUpdates?: (options?: { manual?: boolean; metered?: boolean }) => Promise<{
+        ok: boolean;
+        state: 'up-to-date' | 'available' | 'ready' | 'full-update-available' | 'error';
+        mode?: 'web-patch' | 'full-installer';
+        version?: string;
+        currentVersion?: string;
+        downloadUrl?: string;
+        fileName?: string;
+        webPatchUrl?: string;
+        webPatchSha256?: string;
+        webPatchSizeBytes?: number;
+        sizeBytes?: number;
+        notes?: string;
+        message?: string;
+        error?: string;
+        bytesTransferred?: number;
+      }>;
+      applyWebPatch?: (patchInfo: {
+        version: string;
+        webPatchUrl: string;
+        webPatchSha256?: string;
+      }) => Promise<{ ok: boolean; state?: string; version?: string; sizeBytes?: number; message?: string; error?: string }>;
+      relaunchApp?: () => Promise<{ ok: boolean }>;
+      getUpdatePrefs?: () => Promise<{
+        autoUpdateEnabled: boolean;
+        nativeVersion?: string;
+        activeVersion?: string;
+        stagedVersion?: string | null;
+      }>;
+      setUpdatePrefs?: (prefs: { autoUpdateEnabled: boolean }) => Promise<{ autoUpdateEnabled: boolean }>;
+      onAutoUpdateStatus?: (callback: (status: {
+        state: 'downloading' | 'ready' | 'available' | 'full-update-available' | 'error';
+        mode?: 'web-patch' | 'full-installer';
+        version?: string;
+        percent?: number;
+        sizeBytes?: number;
+        message?: string;
+        error?: string;
+      }) => void) => () => void;
       checkFirewallRule?: () => Promise<{ ok: boolean; allowed: boolean; tcpAllowed?: boolean; udpAllowed?: boolean; error?: string }>;
       setupFirewallRule?: () => Promise<{ ok: boolean; code?: number; message?: string; error?: string }>;
       saveAndroidApk?: () => Promise<{ ok: boolean; canceled?: boolean; path?: string; error?: string }>;

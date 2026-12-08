@@ -1740,7 +1740,7 @@ export const AndroidStageControllerView: React.FC = () => {
                           payload.availableBibleTranslations &&
                           payload.availableBibleTranslations.length > 0
                             ? payload.availableBibleTranslations
-                            : ['KJV', 'NIV', 'NASB', 'ESV', 'MBB 1901']
+                            : ['KJV', 'NIV', 'NASB', 'ESV', 'MBB 1901', 'TLAB 1905']
                         }
                         onSelectTranslation={(code) => {
                           setRemoteBibleTranslation(code);

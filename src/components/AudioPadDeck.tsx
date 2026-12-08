@@ -13,12 +13,19 @@ import {
   TrendingDown,
 } from 'lucide-react';
 import { AudioTrackItem } from '../types/worship';
+import {
+  AUDIO_FILE_ACCEPT,
+  createTypedObjectUrl,
+  detectMediaKind,
+} from '../services/mediaFormats';
 import { MUSICAL_KEYS, worshipPadSynth } from '../services/worshipPadSynth';
 
 interface AudioPadDeckProps {
   activeSongKey?: string;
   tracks: AudioTrackItem[];
   selectedTrackIds?: string[];
+  isExternalDragging?: boolean;
+  onImportFiles?: (files: FileList | File[]) => void;
   onSelectTrack?: (id: string, index: number, e: React.MouseEvent) => void;
   onTrackContextMenu?: (track: AudioTrackItem, index: number, e: React.MouseEvent) => void;
   onAddTrack: (track: AudioTrackItem) => void;
@@ -29,6 +36,8 @@ export const AudioPadDeck: React.FC<AudioPadDeckProps> = ({
   activeSongKey,
   tracks,
   selectedTrackIds = [],
+  isExternalDragging = false,
+  onImportFiles,
   onSelectTrack,
   onTrackContextMenu,
   onAddTrack,
@@ -51,8 +60,22 @@ export const AudioPadDeck: React.FC<AudioPadDeckProps> = ({
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUploadRef = useRef<HTMLInputElement | null>(null);
+  const prevTracksCountRef = useRef<number>(tracks.length);
 
   const currentTrack = tracks.find((t) => t.id === currentTrackId) || null;
+  const showDragHighlight = Boolean(isExternalDragging);
+
+  // Sync currentTrackId when tracks are added or removed externally (e.g. via drag-and-drop)
+  useEffect(() => {
+    if (tracks.length === 0) {
+      setCurrentTrackId(null);
+    } else if (tracks.length > prevTracksCountRef.current) {
+      setCurrentTrackId(tracks[0].id);
+    } else if (!currentTrackId || !tracks.some((t) => t.id === currentTrackId)) {
+      setCurrentTrackId(tracks[0].id);
+    }
+    prevTracksCountRef.current = tracks.length;
+  }, [tracks, currentTrackId]);
 
   // Auto-follow song key when active song changes
   useEffect(() => {
@@ -85,12 +108,15 @@ export const AudioPadDeck: React.FC<AudioPadDeckProps> = ({
     worshipPadSynth.setShimmerBrightness(val);
   };
 
-  // Audio File Upload Handler
-  const handleAudioFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
+  // Audio File Upload & Drag-and-Drop Import Handler
+  const importAudioFiles = (files: FileList | File[]) => {
+    if (onImportFiles) {
+      onImportFiles(files);
+      return;
+    }
     Array.from(files).forEach((file) => {
-      const url = URL.createObjectURL(file);
+      if (detectMediaKind(file) !== 'audio') return;
+      const url = createTypedObjectUrl(file);
       const newTrack: AudioTrackItem = {
         id: `audio-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         title: file.name.replace(/\.[^/.]+$/, ''),
@@ -100,6 +126,12 @@ export const AudioPadDeck: React.FC<AudioPadDeckProps> = ({
       onAddTrack(newTrack);
       setCurrentTrackId(newTrack.id);
     });
+  };
+
+  const handleAudioFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      importAudioFiles(e.target.files);
+    }
     e.target.value = '';
   };
 
@@ -166,7 +198,7 @@ export const AudioPadDeck: React.FC<AudioPadDeckProps> = ({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="flex-1 flex flex-col gap-4">
       {/* =====================================================================
           SECTION 1: AMBIENT WORSHIP PAD SYNTHESIZER (12 KEYS + CROSSFADE)
          ===================================================================== */}
@@ -287,7 +319,11 @@ export const AudioPadDeck: React.FC<AudioPadDeckProps> = ({
          ===================================================================== */}
       <div
         data-tour="pc-audio-player"
-        className="bg-booth-950 border border-booth-800 rounded-xl p-3 space-y-3"
+        className={`flex-1 flex flex-col border rounded-xl p-3 space-y-3 transition ${
+          showDragHighlight
+            ? 'bg-sky-950/20 border-sky-400 ring-2 ring-sky-400/40'
+            : 'bg-booth-950 border-booth-800'
+        }`}
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -297,7 +333,7 @@ export const AudioPadDeck: React.FC<AudioPadDeckProps> = ({
                 Audio Track & Backing Deck
               </h5>
               <p className="text-[10px] text-slate-400">
-                MP3 / WAV / OGG / M4A player with 3s booth fade-out
+                MP3 / WAV / AAC / M4A / FLAC player with 3s booth fade-out
               </p>
             </div>
           </div>
@@ -305,7 +341,7 @@ export const AudioPadDeck: React.FC<AudioPadDeckProps> = ({
           <input
             ref={audioUploadRef}
             type="file"
-            accept="audio/*"
+            accept={AUDIO_FILE_ACCEPT}
             multiple
             onChange={handleAudioFileUpload}
             className="hidden"
@@ -414,8 +450,13 @@ export const AudioPadDeck: React.FC<AudioPadDeckProps> = ({
             </div>
           </div>
         ) : (
-          <div className="text-center py-4 text-xs text-slate-400 bg-booth-900/50 rounded-xl border border-dashed border-booth-800">
-            Click <strong>+ Audio Track</strong> to load MP3/WAV pre-service or backing tracks.
+          <div
+            onClick={() => audioUploadRef.current?.click()}
+            className="flex-1 flex items-center justify-center min-h-[88px] text-center py-4 px-3 text-xs text-slate-400 bg-booth-900/50 hover:bg-booth-900/80 rounded-xl border border-dashed border-booth-700 hover:border-sky-500/60 cursor-pointer transition"
+          >
+            <span>
+              Drag &amp; drop audio files here or click <strong>+ Audio Track</strong> (.mp3, .wav, .aac, .m4a, .flac).
+            </span>
           </div>
         )}
 

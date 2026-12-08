@@ -20,6 +20,7 @@ const BIBLES = [
   { url: 'en_nasb.json', code: 'NASB', fileName: 'nasb.json' },
   { url: 'en_esv.json', code: 'ESV', fileName: 'esv.json' },
   { url: 'tl_abtag.json', code: 'MBB 1901', fileName: 'mbb1901.json' },
+  { url: 'tl_abtag.json', code: 'TLAB 1905', fileName: 'tlab1905.json' },
 ];
 
 const outDir = path.resolve(__dirname, '../public/bibles');
@@ -83,7 +84,7 @@ async function main() {
     const stat = fs.statSync(targetPath);
     console.log(`✓ Compiled ${b.code}: ${compiledVerses.length} verses -> ${targetPath} (${(stat.size / 1024 / 1024).toFixed(2)} MB)`);
   }
-  console.log('\nAll 5 Built-in Bibles successfully compiled into public/bibles/!');
+  console.log('\nAll 6 Built-in Bibles successfully compiled into public/bibles/!');
 }
 
 main().catch(err => {

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { MediaAsset, MotionPresetId } from '../types/worship';
 
 interface MotionBackgroundCanvasProps {
@@ -189,6 +189,11 @@ const PRESET_PALETTES: Record<MotionPresetId, MotionPresetPalette> = {
 
 export const MotionBackgroundCanvas: React.FC<MotionBackgroundCanvasProps> = ({ asset, className = '' }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [videoDecodeError, setVideoDecodeError] = useState(false);
+
+  useEffect(() => {
+    setVideoDecodeError(false);
+  }, [asset.id, asset.mediaUrl]);
 
   useEffect(() => {
     if (asset.type !== 'motion-canvas') return;
@@ -354,6 +359,14 @@ export const MotionBackgroundCanvas: React.FC<MotionBackgroundCanvasProps> = ({ 
   }, [asset.id, asset.type, asset.motionPreset]);
 
   if (asset.type === 'video' && asset.mediaUrl) {
+    if (videoDecodeError) {
+      return (
+        <div
+          className={`w-full h-full ${className}`}
+          style={{ background: asset.previewGradient }}
+        />
+      );
+    }
     return (
       <video
         src={asset.mediaUrl}
@@ -361,6 +374,8 @@ export const MotionBackgroundCanvas: React.FC<MotionBackgroundCanvasProps> = ({ 
         loop
         muted
         playsInline
+        preload="auto"
+        onError={() => setVideoDecodeError(true)}
         className={`w-full h-full object-cover ${className}`}
       />
     );

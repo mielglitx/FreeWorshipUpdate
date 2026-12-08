@@ -313,9 +313,10 @@ export const BUILTIN_BIBLE_FILES: Record<
   NASB: { code: 'NASB', label: 'New American Standard Bible', file: 'nasb.json' },
   ESV: { code: 'ESV', label: 'English Standard Version', file: 'esv.json' },
   'MBB 1901': { code: 'MBB 1901', label: 'Magandang Balita Bibliya (Ang Biblia 1901)', file: 'mbb1901.json' },
+  'TLAB 1905': { code: 'TLAB 1905', label: 'Tagalog: Ang Biblia (1905)', file: 'tlab1905.json' },
 };
 
-export type BuiltInBibleEdition = 'en_kjv' | 'en_niv' | 'en_nasb' | 'en_esv' | 'tl_abtag';
+export type BuiltInBibleEdition = 'en_kjv' | 'en_niv' | 'en_nasb' | 'en_esv' | 'tl_abtag' | 'tl_tlab1905';
 
 export const BIBLE_EDITIONS: Record<
   BuiltInBibleEdition,
@@ -326,6 +327,7 @@ export const BIBLE_EDITIONS: Record<
   en_nasb: { code: 'NASB', label: 'New American Standard Bible', file: 'nasb.json' },
   en_esv: { code: 'ESV', label: 'English Standard Version', file: 'esv.json' },
   tl_abtag: { code: 'MBB 1901', label: 'Magandang Balita Bibliya (Ang Biblia 1901)', file: 'mbb1901.json' },
+  tl_tlab1905: { code: 'TLAB 1905', label: 'Tagalog: Ang Biblia (1905)', file: 'tlab1905.json' },
 };
 
 /**
@@ -348,6 +350,7 @@ export function parseBibleFile(
   else if (fnUpper.includes('NIV')) derivedCode = 'NIV';
   else if (fnUpper.includes('NASB')) derivedCode = 'NASB';
   else if (fnUpper.includes('ESV')) derivedCode = 'ESV';
+  else if (fnUpper.includes('TLAB') || fnUpper.includes('ADB') || fnUpper.includes('1905')) derivedCode = 'TLAB 1905';
   else if (fnUpper.includes('MBB') || fnUpper.includes('TAGALOG') || fnUpper.includes('ABTAG') || fnUpper.includes('BIBLIA')) derivedCode = 'MBB 1901';
   else if (fnUpper.includes('BBE')) derivedCode = 'BBE';
   else if (fnUpper.includes('ASV')) derivedCode = 'ASV';
@@ -416,7 +419,9 @@ export function parseBibleFile(
     let translation = String(
       customTranslationCode || item.translation || item.version || fallbackCode
     ).toUpperCase();
-    if (translation.includes('MBB') || translation.includes('TAGALOG') || translation.includes('ABTAG')) {
+    if (translation.includes('TLAB') || translation.includes('ADB') || translation.includes('1905')) {
+      translation = 'TLAB 1905';
+    } else if (translation.includes('MBB') || translation.includes('TAGALOG') || translation.includes('ABTAG')) {
       translation = 'MBB 1901';
     }
 
@@ -524,7 +529,8 @@ export function parseBibleFile(
         // bibles is a dictionary: { "KJV": [...], "NIV": [...] }
         for (const [rawCode, verseCollection] of Object.entries(biblesObj)) {
           let code = (customTranslationCode || rawCode || defaultCode).toUpperCase();
-          if (code.includes('MBB') || code.includes('TAGALOG') || code.includes('ABTAG')) code = 'MBB 1901';
+          if (code.includes('TLAB') || code.includes('ADB') || code.includes('1905')) code = 'TLAB 1905';
+          else if (code.includes('MBB') || code.includes('TAGALOG') || code.includes('ABTAG')) code = 'MBB 1901';
           if (!primaryCode) primaryCode = code;
 
           const list: BibleVerse[] = [];
@@ -594,7 +600,8 @@ export function parseBibleFile(
         const verseArray = parsed[rawCode];
         if (!Array.isArray(verseArray)) continue;
         let code = (customTranslationCode || rawCode || defaultCode).toUpperCase();
-        if (code.includes('MBB') || code.includes('TAGALOG') || code.includes('ABTAG')) code = 'MBB 1901';
+        if (code.includes('TLAB') || code.includes('ADB') || code.includes('1905')) code = 'TLAB 1905';
+        else if (code.includes('MBB') || code.includes('TAGALOG') || code.includes('ABTAG')) code = 'MBB 1901';
         if (!primaryCode) primaryCode = code;
 
         const list: BibleVerse[] = [];
@@ -876,7 +883,7 @@ export function isBibleCanonicallyIndexed(verses: BibleVerse[]): boolean {
 }
 
 /**
- * Loads a built-in 66-book Bible (KJV, NIV, NASB, ESV, MBB 1901) directly from
+ * Loads a built-in 66-book Bible (KJV, NIV, NASB, ESV, MBB 1901, TLAB 1905) directly from
  * local storage, desktop IPC, or bundled application assets.
  * 100% offline, zero internet or download required.
  */
@@ -885,8 +892,13 @@ export async function loadBuiltInBible(code: string): Promise<BibleVerse[]> {
   const entry = Object.entries(BUILTIN_BIBLE_FILES).find(
     ([k]) =>
       k.toUpperCase() === normCode ||
+      ((normCode.includes('TLAB') || normCode.includes('ADB') || normCode.includes('1905')) &&
+        k === 'TLAB 1905') ||
       (normCode.includes('MBB') && k === 'MBB 1901') ||
-      (normCode.includes('TAGALOG') && k === 'MBB 1901') ||
+      (normCode.includes('TAGALOG') &&
+        !normCode.includes('TLAB') &&
+        !normCode.includes('1905') &&
+        k === 'MBB 1901') ||
       (normCode.includes('ABTAG') && k === 'MBB 1901')
   );
   if (!entry) return [];
@@ -960,7 +972,7 @@ export async function loadBuiltInBible(code: string): Promise<BibleVerse[]> {
 
 export async function loadAllBuiltInBibles(): Promise<Record<string, BibleVerse[]>> {
   const result: Record<string, BibleVerse[]> = {};
-  const codes = ['KJV', 'NIV', 'NASB', 'ESV', 'MBB 1901'];
+  const codes = ['KJV', 'NIV', 'NASB', 'ESV', 'MBB 1901', 'TLAB 1905'];
   for (const c of codes) {
     try {
       const verses = await loadBuiltInBible(c);
@@ -975,7 +987,7 @@ export async function loadAllBuiltInBibles(): Promise<Record<string, BibleVerse[
 }
 
 export async function fetchAndInstallPublicDomainBible(
-  edition: BuiltInBibleEdition | 'en_kjv' | 'en_bbe' | 'en_niv' | 'en_nasb' | 'en_esv' | 'tl_abtag'
+  edition: BuiltInBibleEdition | 'en_kjv' | 'en_bbe' | 'en_niv' | 'en_nasb' | 'en_esv' | 'tl_abtag' | 'tl_tlab1905'
 ): Promise<{ translationCode: string; verses: BibleVerse[] }> {
   const editionToCode: Record<string, string> = {
     en_kjv: 'KJV',
@@ -983,6 +995,7 @@ export async function fetchAndInstallPublicDomainBible(
     en_nasb: 'NASB',
     en_esv: 'ESV',
     tl_abtag: 'MBB 1901',
+    tl_tlab1905: 'TLAB 1905',
   };
   const targetCode = editionToCode[edition] || 'KJV';
   const verses = await loadBuiltInBible(targetCode);

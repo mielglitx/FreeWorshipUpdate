@@ -548,6 +548,7 @@ export const ContinuousBibleBrowser: React.FC<ContinuousBibleBrowserProps> = ({
         className="relative z-30 flex items-center gap-1.5"
       >
         <select
+          data-tour="bible-primary-select"
           value={selectedTranslation}
           onChange={(e) => onSelectTranslation(e.target.value)}
           className="bg-booth-950 border border-booth-700 rounded-lg px-2 py-2 text-xs font-bold text-amber-300 focus:outline-none shrink-0"
@@ -562,6 +563,7 @@ export const ContinuousBibleBrowser: React.FC<ContinuousBibleBrowserProps> = ({
 
         {onSelectSecondaryTranslation && (
           <select
+            data-tour="bible-secondary-select"
             value={secondaryTranslation}
             onChange={(e) => onSelectSecondaryTranslation(e.target.value)}
             className={`bg-booth-950 border rounded-lg px-1.5 py-2 text-[11px] font-bold focus:outline-none shrink-0 ${
@@ -582,7 +584,7 @@ export const ContinuousBibleBrowser: React.FC<ContinuousBibleBrowserProps> = ({
           </select>
         )}
 
-        <div className="relative flex-1 min-w-0">
+        <div data-tour="bible-lookup-input" className="relative flex-1 min-w-0">
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
           <input
             ref={inputRef}
@@ -767,7 +769,7 @@ export const ContinuousBibleBrowser: React.FC<ContinuousBibleBrowserProps> = ({
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div data-tour="bible-action-bar" className="flex items-center gap-1.5 shrink-0">
           {onSelectVerseRange && (
             <button
               type="button"

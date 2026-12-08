@@ -18,15 +18,15 @@ import {
   AlertCircle,
 } from 'lucide-react';
 
-export const APP_VERSION = '1.1.11';
-export const APP_RELEASE_DATE = 'December 1, 2026';
+export const APP_VERSION = '1.1.12';
+export const APP_RELEASE_DATE = 'December 8, 2026';
 export const GITHUB_UPDATE_REPO = 'https://github.com/mielglitx/FreeWorshipUpdate';
 export const GITHUB_RELEASES_API =
   'https://api.github.com/repos/mielglitx/FreeWorshipUpdate/releases/latest';
 export const GITHUB_RAW_UPDATES_URL =
   'https://raw.githubusercontent.com/mielglitx/FreeWorshipUpdate/main/updates.json';
 export const GITHUB_RAW_APK_URL =
-  'https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.11/FreeWorship-StageController.apk';
+  'https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.12/FreeWorship-StageController.apk';
 
 /**
  * Semver comparison: returns true ONLY if remoteVersion is strictly greater than currentVersion.
@@ -58,6 +58,19 @@ export interface ChangelogItem {
 }
 
 export const APP_CHANGELOG: ChangelogItem[] = [
+  {
+    version: '1.1.12',
+    date: 'December 8, 2026',
+    platform: 'Windows Desktop, Android & Apple Browser',
+    title: 'Accompaniment & Rehearsal Studio, TLAB 1905 Offline Bible, Drag-Drop Media/Audio, Unified Tour Center & Low-Data Auto-Updater',
+    highlights: [
+      'Accompaniment & Rehearsal Studio: Click Accomp on any Song card to attach or drag-drop backing tracks (.mp3, .wav, .aac, .m4a, .flac), record rehearsal cue timestamps with Space / →, auto-shift slides in Rehearsed mode with ±0.5s fine-tuning, and rehearse privately or project live.',
+      'TLAB 1905 Offline 66-Book Bible & Dual Bible Video Tour: Added pre-bundled offline Tagalog: Ang Biblia (1905) (31,088 verses across all 66 books) alongside KJV, NIV, NASB, ESV, and MBB 1901, plus a Dual Bible Display animated video & live voice tour.',
+      'Expanded Media Formats & Drag-and-Drop Importing: Full format support and drag-and-drop importing for Audio (.mp3, .wav, .aac, .m4a, .flac), Video (.mp4, .mov, .mkv, .avi, .webm), and Images (.jpg/.jpeg, .png, .gif, .webp, .svg) across Media Pool, Audio/Pad Deck, and Accompaniment Studio.',
+      'Song List Workflow & Unified Tour Center: Single-clicking a Song card opens Preview while double-clicking moves straight to Live View; removed per-song .xml export button; and consolidated all animated video tours and live voice tours into Help > Tours & How to Use Guide.',
+      'Low-Data Silent Background Auto-Updater: Conditional ETag (HTTP 304) update polling and lightweight SHA-256 verified web patch bundles (~0.6 MB) that stage silently without interrupting an active worship service.',
+    ],
+  },
   {
     version: '1.1.11',
     date: 'December 1, 2026',
@@ -367,6 +380,13 @@ export const WelcomeAboutModal: React.FC<WelcomeAboutModalProps> = ({
 
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [installingUpdate, setInstallingUpdate] = useState(false);
+  const [autoUpdateEnabled, setAutoUpdateEnabled] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('freeworship_auto_update_v1') !== 'false';
+    } catch {
+      return true;
+    }
+  });
   const [installProgress, setInstallProgress] = useState<{
     percent: number;
     bytesReceived?: number;
@@ -376,10 +396,14 @@ export const WelcomeAboutModal: React.FC<WelcomeAboutModalProps> = ({
   const [installError, setInstallError] = useState<string | null>(null);
 
   const [updateStatus, setUpdateStatus] = useState<{
-    state: 'idle' | 'up-to-date' | 'available' | 'error';
+    state: 'idle' | 'up-to-date' | 'available' | 'ready' | 'error';
     targetPlatform: 'windows' | 'android';
+    mode?: 'web-patch' | 'full-installer' | 'lan-apk';
     latestVersion?: string;
     downloadUrl?: string;
+    webPatchUrl?: string;
+    webPatchSha256?: string;
+    webPatchSizeBytes?: number;
     fileName?: string;
     message?: string;
   }>({
@@ -388,8 +412,31 @@ export const WelcomeAboutModal: React.FC<WelcomeAboutModalProps> = ({
   });
 
   useEffect(() => {
+    const desktop = typeof window !== 'undefined' ? (window as any).freeworshipDesktop : null;
+    if (desktop?.getUpdatePrefs) {
+      desktop
+        .getUpdatePrefs()
+        .then((prefs: any) => {
+          if (typeof prefs?.autoUpdateEnabled === 'boolean') {
+            setAutoUpdateEnabled(prefs.autoUpdateEnabled);
+          }
+        })
+        .catch(() => {});
+    }
     checkForUpdatesFromGitHub();
   }, []);
+
+  const handleToggleAutoUpdate = () => {
+    const next = !autoUpdateEnabled;
+    setAutoUpdateEnabled(next);
+    try {
+      localStorage.setItem('freeworship_auto_update_v1', String(next));
+    } catch {}
+    const desktop = typeof window !== 'undefined' ? (window as any).freeworshipDesktop : null;
+    if (desktop?.setUpdatePrefs) {
+      desktop.setUpdatePrefs({ autoUpdateEnabled: next }).catch(() => {});
+    }
+  };
 
   const checkForUpdatesFromGitHub = async () => {
     setCheckingUpdate(true);
@@ -397,92 +444,170 @@ export const WelcomeAboutModal: React.FC<WelcomeAboutModalProps> = ({
     const targetPlat = isAndroid ? 'android' : 'windows';
 
     try {
-      // 1. Check updates.json manifest in repository (primary channel for repo updates)
+      // Desktop Electron: use ETag-cached low-data IPC checker (0-byte 304 when unchanged)
+      const desktop = typeof window !== 'undefined' ? (window as any).freeworshipDesktop : null;
+      if (!isAndroid && desktop?.checkForUpdates) {
+        const conn = (navigator as any)?.connection;
+        const metered = Boolean(conn?.saveData || conn?.effectiveType === '2g');
+        const res = await desktop.checkForUpdates({ manual: true, metered });
+        if (res && res.ok) {
+          if (res.state === 'ready') {
+            const sizeMb = res.sizeBytes ? ` (${(res.sizeBytes / 1048576).toFixed(2)} MB)` : '';
+            setUpdateStatus({
+              state: 'ready',
+              targetPlatform: 'windows',
+              mode: 'web-patch',
+              latestVersion: res.version,
+              downloadUrl: res.downloadUrl,
+              fileName: res.fileName,
+              message: `Quick update v.${res.version}${sizeMb} is ready — restart to apply.`,
+            });
+            return;
+          }
+          if (res.state === 'available' && res.mode === 'web-patch') {
+            const sizeKb = res.webPatchSizeBytes
+              ? `${Math.max(1, Math.round(res.webPatchSizeBytes / 1024))} KB`
+              : '~500 KB';
+            setUpdateStatus({
+              state: 'available',
+              targetPlatform: 'windows',
+              mode: 'web-patch',
+              latestVersion: res.version,
+              webPatchUrl: res.webPatchUrl,
+              webPatchSha256: res.webPatchSha256,
+              webPatchSizeBytes: res.webPatchSizeBytes,
+              downloadUrl: res.downloadUrl,
+              fileName: res.fileName,
+              message: `Lightweight update v.${res.version} (${sizeKb} quick patch) is available!`,
+            });
+            return;
+          }
+          if (res.state === 'full-update-available') {
+            setUpdateStatus({
+              state: 'available',
+              targetPlatform: 'windows',
+              mode: 'full-installer',
+              latestVersion: res.version,
+              downloadUrl: res.downloadUrl,
+              fileName: res.fileName,
+              message: `Full desktop update v.${res.version} is available (includes native runtime updates).`,
+            });
+            return;
+          }
+          setUpdateStatus({
+            state: 'up-to-date',
+            targetPlatform: 'windows',
+            latestVersion: res.currentVersion || APP_VERSION,
+            downloadUrl: res.downloadUrl || GITHUB_UPDATE_REPO,
+            fileName: res.fileName,
+            message: `Windows Studio is up to date (v.${res.currentVersion || APP_VERSION}).`,
+          });
+          return;
+        }
+      }
+
+      // 1. Check updates.json manifest in repository (primary channel; skip extra GitHub API call when ok)
       let manifestPlat: any = null;
       let manifestVersion = '';
       try {
-        const manifestRes = await fetch(`${GITHUB_RAW_UPDATES_URL}?t=${Date.now()}`);
+        const manifestRes = await fetch(GITHUB_RAW_UPDATES_URL, { cache: 'no-cache' });
         if (manifestRes.ok) {
           const manifest = await manifestRes.json();
           manifestPlat = targetPlat === 'android' ? manifest.android : manifest.windows;
           manifestVersion = String(manifestPlat?.version || manifest.version || '').replace(/^v/i, '');
         }
       } catch {
-        // manifest fetch failed, continue to other checks
+        // manifest fetch failed, continue to fallback
       }
 
-      // 2. Check official GitHub Releases API
+      // 2. Fallback to GitHub Releases API ONLY if updates.json failed
       let releaseTag = '';
       let releaseAssetUrl = '';
       let releaseFileName = '';
-      try {
-        const res = await fetch(GITHUB_RELEASES_API, {
-          headers: { Accept: 'application/vnd.github+json' },
-        });
-        if (res.ok) {
-          const release = await res.json();
-          releaseTag = String(release.tag_name || release.name || '').replace(/^v/i, '');
-          const assets: Array<{ name: string; browser_download_url: string }> = release.assets || [];
+      if (!manifestVersion) {
+        try {
+          const res = await fetch(GITHUB_RELEASES_API, {
+            headers: { Accept: 'application/vnd.github+json' },
+          });
+          if (res.ok) {
+            const release = await res.json();
+            releaseTag = String(release.tag_name || release.name || '').replace(/^v/i, '');
+            const assets: Array<{ name: string; browser_download_url: string }> = release.assets || [];
 
-          if (targetPlat === 'android') {
-            const apkAsset = assets.find((a) => a.name.toLowerCase().endsWith('.apk'));
-            if (apkAsset) {
-              releaseAssetUrl = apkAsset.browser_download_url;
-              releaseFileName = apkAsset.name;
-            }
-          } else {
-            const winAsset =
-              assets.find((a) => a.name.toLowerCase().includes('setup') && a.name.endsWith('.exe')) ||
-              assets.find((a) => a.name.endsWith('.exe'));
-            if (winAsset) {
-              releaseAssetUrl = winAsset.browser_download_url;
-              releaseFileName = winAsset.name;
+            if (targetPlat === 'android') {
+              const apkAsset = assets.find((a) => a.name.toLowerCase().endsWith('.apk'));
+              if (apkAsset) {
+                releaseAssetUrl = apkAsset.browser_download_url;
+                releaseFileName = apkAsset.name;
+              }
+            } else {
+              const winAsset =
+                assets.find((a) => a.name.toLowerCase().includes('setup') && a.name.endsWith('.exe')) ||
+                assets.find((a) => a.name.endsWith('.exe'));
+              if (winAsset) {
+                releaseAssetUrl = winAsset.browser_download_url;
+                releaseFileName = winAsset.name;
+              }
             }
           }
+        } catch {
+          // release fetch failed
         }
-      } catch {
-        // release fetch failed
       }
 
-      // Determine the highest available version among manifest and release tag
-      let highestRemoteVersion = '';
-      let bestDownloadUrl = '';
-      let bestFileName = '';
+      const highestRemoteVersion = manifestVersion || releaseTag;
+      let bestDownloadUrl =
+        manifestPlat?.downloadUrl || manifestPlat?.fallbackDownloadUrl || releaseAssetUrl || '';
+      let bestFileName = manifestPlat?.fileName || releaseFileName || '';
+      let updateMode: 'web-patch' | 'full-installer' | 'lan-apk' = 'full-installer';
 
-      if (manifestVersion && isNewerVersion(manifestVersion, releaseTag)) {
-        highestRemoteVersion = manifestVersion;
-        bestDownloadUrl = manifestPlat?.downloadUrl || manifestPlat?.fallbackDownloadUrl || '';
-        bestFileName = manifestPlat?.fileName || '';
-      } else if (releaseTag) {
-        highestRemoteVersion = releaseTag;
-        bestDownloadUrl = releaseAssetUrl;
-        bestFileName = releaseFileName;
-      } else if (manifestVersion) {
-        highestRemoteVersion = manifestVersion;
-        bestDownloadUrl = manifestPlat?.downloadUrl || manifestPlat?.fallbackDownloadUrl || '';
-        bestFileName = manifestPlat?.fileName || '';
+      // Android zero-internet LAN check: if connected to an updated host PC over Wi-Fi, pull APK locally (0 MB internet)
+      if (targetPlat === 'android' && highestRemoteVersion && isNewerVersion(highestRemoteVersion, APP_VERSION)) {
+        try {
+          const savedHost = localStorage.getItem('freeworship_android_host_url_v1') || '';
+          const cleanBase = savedHost.trim().replace(/\/+$/, '');
+          if (cleanBase && /^https?:\/\//i.test(cleanBase)) {
+            const ctrl = new AbortController();
+            const t = window.setTimeout(() => ctrl.abort(), 1200);
+            const lanRes = await fetch(`${cleanBase}/api/lan-info`, { signal: ctrl.signal });
+            window.clearTimeout(t);
+            if (lanRes.ok) {
+              const lanData = await lanRes.json();
+              const pcVer = String(lanData?.appVersion || '').replace(/^v/i, '');
+              if (pcVer && !isNewerVersion(highestRemoteVersion, pcVer)) {
+                bestDownloadUrl = `${cleanBase}/FreeWorship-StageController.apk`;
+                updateMode = 'lan-apk';
+              }
+            }
+          }
+        } catch {}
       }
 
-      // Sensible fallbacks if download URL or filename was empty
       if (!bestDownloadUrl) {
         bestDownloadUrl =
           targetPlat === 'android'
             ? GITHUB_RAW_APK_URL
-            : `https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v${highestRemoteVersion || APP_VERSION}/FreeWorship.Studio-Setup-${highestRemoteVersion || APP_VERSION}.exe`;
+            : `https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v${highestRemoteVersion || APP_VERSION}/FreeWorship-Studio-Setup-${highestRemoteVersion || APP_VERSION}.exe`;
       }
       if (!bestFileName) {
-        bestFileName = targetPlat === 'android' ? 'FreeWorship-StageController.apk' : `FreeWorship Studio-Setup-${highestRemoteVersion || APP_VERSION}.exe`;
+        bestFileName =
+          targetPlat === 'android'
+            ? 'FreeWorship-StageController.apk'
+            : `FreeWorship Studio-Setup-${highestRemoteVersion || APP_VERSION}.exe`;
       }
 
-      // Crucial: Only prompt an update if remote is STRICTLY newer than local APP_VERSION
       if (highestRemoteVersion && isNewerVersion(highestRemoteVersion, APP_VERSION)) {
         setUpdateStatus({
           state: 'available',
           targetPlatform: targetPlat,
+          mode: updateMode,
           latestVersion: highestRemoteVersion,
           downloadUrl: bestDownloadUrl,
           fileName: bestFileName,
-          message: `New ${targetPlat === 'android' ? 'Android APK' : 'Windows Studio'} update v.${highestRemoteVersion} is available!`,
+          message:
+            updateMode === 'lan-apk'
+              ? `Update v.${highestRemoteVersion} ready from your PC over local Wi-Fi (0 MB internet data)!`
+              : `New ${targetPlat === 'android' ? 'Android APK' : 'Windows Studio'} update v.${highestRemoteVersion} is available!`,
         });
       } else {
         setUpdateStatus({
@@ -507,8 +632,52 @@ export const WelcomeAboutModal: React.FC<WelcomeAboutModalProps> = ({
   };
 
   const handleDownloadAndInstallUpdate = async () => {
+    const desktop = typeof window !== 'undefined' ? (window as any).freeworshipDesktop : null;
+
+    if (!isAndroid && updateStatus.state === 'ready' && desktop?.relaunchApp) {
+      desktop.relaunchApp();
+      return;
+    }
+
+    if (
+      !isAndroid &&
+      updateStatus.mode === 'web-patch' &&
+      updateStatus.webPatchUrl &&
+      updateStatus.latestVersion &&
+      desktop?.applyWebPatch
+    ) {
+      setInstallingUpdate(true);
+      setInstallError(null);
+      setInstallProgress({ percent: 15, statusText: 'Downloading lightweight web patch...' });
+      try {
+        const res = await desktop.applyWebPatch({
+          version: updateStatus.latestVersion,
+          webPatchUrl: updateStatus.webPatchUrl,
+          webPatchSha256: updateStatus.webPatchSha256,
+        });
+        if (!res?.ok) {
+          throw new Error(res?.error || 'Quick patch failed');
+        }
+        setInstallProgress({
+          percent: 100,
+          statusText: `Quick patch v.${updateStatus.latestVersion} staged! Click Restart to Apply.`,
+        });
+        setUpdateStatus((prev) => ({
+          ...prev,
+          state: 'ready',
+          message: `Quick update v.${updateStatus.latestVersion} is ready — restart to apply.`,
+        }));
+        setInstallingUpdate(false);
+        return;
+      } catch (err: any) {
+        setInstallError(err.message || 'Failed to apply lightweight patch.');
+        setInstallingUpdate(false);
+        return;
+      }
+    }
+
     const defaultWinUrl =
-      'https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.6/FreeWorship.Studio-Setup-1.1.6.exe';
+      `https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v${APP_VERSION}/FreeWorship-Studio-Setup-${APP_VERSION}.exe`;
     const targetUrl =
       updateStatus.downloadUrl || (isAndroid ? GITHUB_RAW_APK_URL : defaultWinUrl);
 
@@ -607,10 +776,6 @@ export const WelcomeAboutModal: React.FC<WelcomeAboutModalProps> = ({
       setInstallingUpdate(false);
     }
   };
-
-  useEffect(() => {
-    checkForUpdatesFromGitHub();
-  }, []);
 
   const handleClose = () => {
     markDailyWelcomeShown(doNotShowAgain);
@@ -771,6 +936,20 @@ export const WelcomeAboutModal: React.FC<WelcomeAboutModalProps> = ({
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
+                    {!isAndroid && (
+                      <button
+                        type="button"
+                        onClick={handleToggleAutoUpdate}
+                        className={`px-2 py-1 border font-bold text-[10px] transition ${
+                          autoUpdateEnabled
+                            ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                            : 'bg-booth-850 border-booth-600 text-slate-400'
+                        }`}
+                        title="Automatically download tiny (<1 MB) UI patches in the background using ETag checks"
+                      >
+                        Auto-Update: {autoUpdateEnabled ? 'ON (Low Data)' : 'OFF'}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={checkForUpdatesFromGitHub}
@@ -846,7 +1025,9 @@ export const WelcomeAboutModal: React.FC<WelcomeAboutModalProps> = ({
                       onClick={handleDownloadAndInstallUpdate}
                       disabled={installingUpdate}
                       className={`px-3.5 py-2 font-black text-xs uppercase flex items-center gap-2 shadow-md shrink-0 transition ${
-                        updateStatus.state === 'available'
+                        updateStatus.state === 'ready'
+                          ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 animate-pulse'
+                          : updateStatus.state === 'available'
                           ? 'bg-amber-500 hover:bg-amber-400 text-black animate-pulse'
                           : 'bg-emerald-950/60 hover:bg-emerald-900/80 text-emerald-300 border border-emerald-500/50'
                       }`}
@@ -856,12 +1037,21 @@ export const WelcomeAboutModal: React.FC<WelcomeAboutModalProps> = ({
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
                           <span>Installing...</span>
                         </>
+                      ) : updateStatus.state === 'ready' ? (
+                        <>
+                          <RefreshCw className="w-3.5 h-3.5" />
+                          <span>Restart to Apply v.{updateStatus.latestVersion}</span>
+                        </>
                       ) : updateStatus.state === 'available' ? (
                         <>
                           <Download className="w-3.5 h-3.5" />
                           <span>
                             {isAndroid
-                              ? 'Download & Install APK Now'
+                              ? updateStatus.mode === 'lan-apk'
+                                ? 'Install APK from PC (0 MB Data)'
+                                : 'Download & Install APK Now'
+                              : updateStatus.mode === 'web-patch'
+                              ? 'Download Quick Patch (~0.5 MB)'
                               : 'Download & Install Windows Update'}
                           </span>
                         </>

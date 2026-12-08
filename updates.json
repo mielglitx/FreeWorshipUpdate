@@ -1,27 +1,44 @@
 {
-  "version": "1.1.11",
-  "releaseDate": "December 1, 2026",
+  "version": "1.1.12",
+  "releaseDate": "December 8, 2026",
   "author": "Amiel Yalung",
   "repository": "https://github.com/mielglitx/FreeWorshipUpdate",
   "windows": {
-    "version": "1.1.11",
-    "releaseDate": "December 1, 2026",
+    "version": "1.1.12",
+    "releaseDate": "December 8, 2026",
     "appName": "FreeWorship Studio (Windows)",
-    "downloadUrl": "https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.11/FreeWorship-Studio-Setup-1.1.11.exe",
+    "downloadUrl": "https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.12/FreeWorship-Studio-Setup-1.1.12.exe",
     "portableUrl": "https://github.com/mielglitx/FreeWorshipUpdate/releases",
-    "fileName": "FreeWorship Studio-Setup-1.1.11.exe",
-    "notes": "v1.1.11 update: Filters out VPN/virtual adapters (e.g. NordLynx 10.5.0.2) so QR codes always prioritize your physical Wi-Fi/Ethernet LAN IP, and adds click-to-select adapter switching in Mobile / QR."
+    "fileName": "FreeWorship Studio-Setup-1.1.12.exe",
+    "notes": "v1.1.12 update: Adds Song List Accompaniment & Rehearsal Studio (Manual & auto-shift Rehearsed modes), TLAB 1905 offline 66-book Bible, drag-and-drop Media/Audio importing across all formats, single-click Preview / double-click Live View on Song List, unified Tour Center (with Dual Bible & Accompaniment video tours), and low-data background auto-updates.",
+    "webPatchUrl": "https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.12/FreeWorship-WebPatch-1.1.12.zip",
+    "webPatchSha256": "4f55f14629d482f4cbe75619f3428457f7a384cc6883ce0eabc84f9f96323a10",
+    "webPatchSizeBytes": 658307,
+    "minNativeVersion": "1.1.12"
   },
   "android": {
-    "version": "1.1.11",
-    "releaseDate": "December 1, 2026",
+    "version": "1.1.12",
+    "releaseDate": "December 8, 2026",
     "appName": "FreeWorship Android Remote & 3rd Monitor",
-    "downloadUrl": "https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.11/FreeWorship-StageController.apk",
+    "downloadUrl": "https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.12/FreeWorship-StageController.apk",
     "fallbackDownloadUrl": "https://github.com/mielglitx/FreeWorshipUpdate/raw/main/FreeWorship-StageController.apk",
     "fileName": "FreeWorship-StageController.apk",
-    "notes": "v1.1.11 update: Synced with v1.1.11 desktop release (smart physical LAN IP detection and interactive QR adapter switching)."
+    "notes": "v1.1.12 update: Synced with v1.1.12 desktop release (adds TLAB 1905 offline 66-book Bible, unified Tour Center, and expanded media format support)."
   },
   "changelog": [
+    {
+      "version": "1.1.12",
+      "date": "December 8, 2026",
+      "platform": "Windows Desktop, Android & Apple Browser",
+      "title": "Accompaniment & Rehearsal Studio, TLAB 1905 Offline Bible, Drag-Drop Media/Audio, Unified Tour Center & Low-Data Auto-Updater",
+      "highlights": [
+        "Accompaniment & Rehearsal Studio: Click Accomp on any Song card to attach or drag-drop backing tracks (.mp3, .wav, .aac, .m4a, .flac), record rehearsal cue timestamps with Space / →, auto-shift slides in Rehearsed mode with ±0.5s fine-tuning, and rehearse privately or project live.",
+        "TLAB 1905 Offline 66-Book Bible & Dual Bible Video Tour: Added pre-bundled offline Tagalog: Ang Biblia (1905) (31,088 verses across all 66 books) alongside KJV, NIV, NASB, ESV, and MBB 1901, plus a Dual Bible Display animated video & live voice tour.",
+        "Expanded Media Formats & Drag-and-Drop Importing: Full format support and drag-and-drop importing for Audio (.mp3, .wav, .aac, .m4a, .flac), Video (.mp4, .mov, .mkv, .avi, .webm), and Images (.jpg/.jpeg, .png, .gif, .webp, .svg) across Media Pool, Audio/Pad Deck, and Accompaniment Studio.",
+        "Song List Workflow & Unified Tour Center: Single-clicking a Song card opens Preview while double-clicking moves straight to Live View; removed per-song .xml export button; and consolidated all animated video tours and live voice tours into Help > Tours & How to Use Guide.",
+        "Low-Data Silent Background Auto-Updater: Conditional ETag (HTTP 304) update polling and lightweight SHA-256 verified web patch bundles (~0.6 MB) that stage silently without interrupting an active worship service."
+      ]
+    },
     {
       "version": "1.1.11",
       "date": "December 1, 2026",

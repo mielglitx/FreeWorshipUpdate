@@ -62,6 +62,8 @@ import {
   DEFAULT_THEMES,
 } from './data/defaultData';
 import {
+  AccompanimentCue,
+  AccompanimentMode,
   AudioTrackItem,
   BibleVerse,
   LanConnectionEvent,
@@ -143,6 +145,13 @@ import {
   importPptxFile,
 } from './services/fileImporters';
 import { AudioPadDeck } from './components/AudioPadDeck';
+import { AccompanimentRehearsalModal } from './components/AccompanimentRehearsalModal';
+import {
+  IMAGE_FILE_ACCEPT,
+  MEDIA_POOL_ACCEPT,
+  createTypedObjectUrl,
+  detectMediaKind,
+} from './services/mediaFormats';
 import { ThemeDesignerModal } from './components/ThemeDesignerModal';
 import { DisplaySettingsModal } from './components/DisplaySettingsModal';
 import { ImportExportModal } from './components/ImportExportModal';
@@ -163,12 +172,10 @@ import {
   WelcomeAboutModal,
 } from './components/SystemModals';
 import {
-  downloadTextFile,
   exportBiblesJson,
   exportScheduleJson,
   exportSettingsJson,
   exportSongsLibraryJson,
-  exportSongToOpenLyricsXml,
   FreeWorshipBackupBundle,
   normalizeSongItem,
   parseBackupOrModuleJson,
@@ -308,6 +315,11 @@ const OperatorConsole: React.FC = () => {
     loadPersisted(STORAGE_KEYS.THEMES, DEFAULT_THEMES)
   );
   const [audioTracks, setAudioTracks] = useState<AudioTrackItem[]>([]);
+  const [accompanimentModalSongId, setAccompanimentModalSongId] = useState<string | null>(null);
+  const accompanimentModalSong = useMemo(
+    () => songs.find((s) => s.id === accompanimentModalSongId) || null,
+    [songs, accompanimentModalSongId]
+  );
 
   // Ad-hoc Direct Live Presentation (Projects directly to screens without modifying the Schedule)
   const [liveAdhocItem, setLiveAdhocItem] = useState<ScheduleItem | null>(null);
@@ -530,6 +542,87 @@ const OperatorConsole: React.FC = () => {
   const [lanRemoteModalOpen, setLanRemoteModalOpen] = useState(false);
   const [headerLanIp, setHeaderLanIp] = useState<string>('');
   const [headerConnectedClients, setHeaderConnectedClients] = useState<number>(0);
+  const [autoUpdateBanner, setAutoUpdateBanner] = useState<{
+    state: 'downloading' | 'ready' | 'full-update-available';
+    version?: string;
+    percent?: number;
+    sizeBytes?: number;
+    message?: string;
+  } | null>(null);
+
+  // Silent low-data background auto-update check (ETag 304 + ~0.5 MB web patches; never interrupts live service)
+  useEffect(() => {
+    const desktop = typeof window !== 'undefined' ? window.freeworshipDesktop : undefined;
+    if (!desktop?.checkForUpdates) return;
+
+    const isMeteredNetwork = () => {
+      try {
+        const conn = (navigator as any)?.connection;
+        return Boolean(conn?.saveData || conn?.effectiveType === '2g' || conn?.effectiveType === 'slow-2g');
+      } catch {
+        return false;
+      }
+    };
+
+    const runBackgroundCheck = () => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      desktop
+        .checkForUpdates?.({ manual: false, metered: isMeteredNetwork() })
+        .then((res) => {
+          if (!res) return;
+          if (res.state === 'ready') {
+            setAutoUpdateBanner({
+              state: 'ready',
+              version: res.version,
+              sizeBytes: res.sizeBytes,
+              message: res.message,
+            });
+          } else if (res.state === 'full-update-available') {
+            setAutoUpdateBanner({
+              state: 'full-update-available',
+              version: res.version,
+              message: `Full desktop update v${res.version} available`,
+            });
+          }
+        })
+        .catch(() => {});
+    };
+
+    const unsubStatus = desktop.onAutoUpdateStatus
+      ? desktop.onAutoUpdateStatus((st) => {
+          if (st.state === 'downloading') {
+            setAutoUpdateBanner({
+              state: 'downloading',
+              version: st.version,
+              percent: st.percent ?? 0,
+              message: st.message,
+            });
+          } else if (st.state === 'ready') {
+            setAutoUpdateBanner({
+              state: 'ready',
+              version: st.version,
+              sizeBytes: st.sizeBytes,
+              message: st.message,
+            });
+          } else if (st.state === 'full-update-available') {
+            setAutoUpdateBanner({
+              state: 'full-update-available',
+              version: st.version,
+              message: st.message,
+            });
+          }
+        })
+      : () => {};
+
+    const startTimer = window.setTimeout(runBackgroundCheck, 6000);
+    const periodicTimer = window.setInterval(runBackgroundCheck, 6 * 60 * 60 * 1000);
+
+    return () => {
+      window.clearTimeout(startTimer);
+      window.clearInterval(periodicTimer);
+      unsubStatus();
+    };
+  }, []);
   const [desktopWindowStatus, setDesktopWindowStatus] = useState<{
     projectorOpen: boolean;
     stageOpen: boolean;
@@ -714,6 +807,8 @@ const OperatorConsole: React.FC = () => {
   const [lastClickedAudioIdx, setLastClickedAudioIdx] = useState<number | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [isDraggingOverSchedule, setIsDraggingOverSchedule] = useState<boolean>(false);
+  const [isDraggingOverMedia, setIsDraggingOverMedia] = useState<boolean>(false);
+  const [isDraggingOverAudio, setIsDraggingOverAudio] = useState<boolean>(false);
 
   // Checkbox Delete Confirmation Modal State
   const [pendingDelete, setPendingDelete] = useState<PendingDeleteState | null>(null);
@@ -747,7 +842,7 @@ const OperatorConsole: React.FC = () => {
         });
 
         // Preload built-in translations if missing or uncanonical
-        const builtInCodes = ['KJV', 'NIV', 'NASB', 'ESV', 'MBB 1901'];
+        const builtInCodes = ['KJV', 'NIV', 'NASB', 'ESV', 'MBB 1901', 'TLAB 1905'];
         for (const code of builtInCodes) {
           const current = filteredLoaded[code];
           if (!current || !isBibleCanonicallyIndexed(current)) {
@@ -1098,7 +1193,7 @@ const OperatorConsole: React.FC = () => {
   useEffect(() => {
     if (!secondaryTranslation) return;
     if (customBibles[secondaryTranslation]?.length >= 50) return;
-    if (!['KJV', 'NIV', 'NASB', 'ESV', 'MBB 1901'].includes(secondaryTranslation)) return;
+    if (!['KJV', 'NIV', 'NASB', 'ESV', 'MBB 1901', 'TLAB 1905'].includes(secondaryTranslation)) return;
     let active = true;
     loadBuiltInBible(secondaryTranslation).then((loaded) => {
       if (active && loaded && loaded.length > 0) {
@@ -1365,14 +1460,18 @@ const OperatorConsole: React.FC = () => {
         bpm: song.bpm,
         backgroundId: song.defaultBackgroundId || defaultSongBackgroundId || activeBackground.id,
         themeId: activeTheme.id,
+        accompanimentAudioId: song.accompanimentAudioId,
+        accompanimentFileName: song.accompanimentFileName,
+        accompanimentCues: song.accompanimentCues,
+        accompanimentMode: song.accompanimentMode,
         slides: arrangedSlides,
       };
       setLiveAdhocItem(directItem);
       setActiveItemId(directItem.id);
       setActiveSlideIndex(Math.max(0, Math.min(startSlideIndex, arrangedSlides.length - 1)));
     }
-    if (switchLayout && centerLayoutMode === 'preview') {
-      setCenterLayoutMode('live');
+    if (switchLayout) {
+      setCenterLayoutMode((prev) => (prev === 'preview' ? 'live' : prev));
     }
   };
 
@@ -1427,7 +1526,10 @@ const OperatorConsole: React.FC = () => {
 
   const handleCustomLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || detectMediaKind(file) !== 'image') {
+      e.target.value = '';
+      return;
+    }
     const reader = new FileReader();
     reader.onload = (ev) => {
       const dataUrl = ev.target?.result as string;
@@ -1450,6 +1552,9 @@ const OperatorConsole: React.FC = () => {
   // Global Zero-Latency Keyboard Shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (accompanimentModalSongId) {
+        return;
+      }
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -1518,6 +1623,21 @@ const OperatorConsole: React.FC = () => {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   });
+
+  // Prevent Electron/browser window navigation when external OS files are dragged outside dropzones
+  useEffect(() => {
+    const preventWindowFileDrop = (e: DragEvent) => {
+      if (Array.from(e.dataTransfer?.types || []).includes('Files')) {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener('dragover', preventWindowFileDrop);
+    window.addEventListener('drop', preventWindowFileDrop);
+    return () => {
+      window.removeEventListener('dragover', preventWindowFileDrop);
+      window.removeEventListener('drop', preventWindowFileDrop);
+    };
+  }, []);
 
   // Subscribe to Remote Control commands & Android connection events over IPC + HTTP
   const remoteCommandHandlerRef = useRef<(cmd: RemoteControlAction) => void>(() => {});
@@ -1634,7 +1754,7 @@ const OperatorConsole: React.FC = () => {
           // Dynamically load full 66-book built-in Bible if that translation wasn't opened on PC yet
           if (
             (!customBibles[requestedTrans] || customBibles[requestedTrans].length < 50) &&
-            ['KJV', 'NIV', 'NASB', 'ESV', 'MBB 1901'].includes(requestedTrans)
+            ['KJV', 'NIV', 'NASB', 'ESV', 'MBB 1901', 'TLAB 1905'].includes(requestedTrans)
           ) {
             try {
               const loaded = await loadBuiltInBible(requestedTrans);
@@ -1759,6 +1879,10 @@ const OperatorConsole: React.FC = () => {
       bpm: song.bpm,
       backgroundId: song.defaultBackgroundId || activeBackground.id,
       themeId: activeTheme.id,
+      accompanimentAudioId: song.accompanimentAudioId,
+      accompanimentFileName: song.accompanimentFileName,
+      accompanimentCues: song.accompanimentCues,
+      accompanimentMode: song.accompanimentMode,
       slides: arranged.map((s, idx) => ({ ...s, id: `${s.id}-${Date.now()}-${idx}` })),
     };
     setSchedule((prev) => [...prev, newItem]);
@@ -1768,6 +1892,62 @@ const OperatorConsole: React.FC = () => {
       if (centerLayoutMode === 'preview') {
         setCenterLayoutMode('live');
       }
+    }
+  };
+
+  const handleUpdateSongAccompaniment = (
+    songId: string,
+    updates: {
+      accompanimentAudioId?: string;
+      accompanimentFileName?: string;
+      accompanimentCues?: AccompanimentCue[];
+      accompanimentMode?: AccompanimentMode;
+    }
+  ) => {
+    const applyPatch = <T extends {
+      accompanimentAudioId?: string;
+      accompanimentFileName?: string;
+      accompanimentCues?: AccompanimentCue[];
+      accompanimentMode?: AccompanimentMode;
+    }>(obj: T): T => ({
+      ...obj,
+      ...('accompanimentAudioId' in updates
+        ? { accompanimentAudioId: updates.accompanimentAudioId }
+        : {}),
+      ...('accompanimentFileName' in updates
+        ? { accompanimentFileName: updates.accompanimentFileName }
+        : {}),
+      ...('accompanimentCues' in updates
+        ? { accompanimentCues: updates.accompanimentCues }
+        : {}),
+      ...('accompanimentMode' in updates
+        ? { accompanimentMode: updates.accompanimentMode }
+        : {}),
+    });
+
+    const targetSong = songs.find((s) => s.id === songId);
+    const targetTitleLower = targetSong?.title.trim().toLowerCase() || '';
+
+    setSongs((prev) => prev.map((song) => (song.id === songId ? applyPatch(song) : song)));
+
+    setSchedule((prev) =>
+      prev.map((item) =>
+        item.type === 'song' &&
+        (item.sourceId === songId ||
+          (targetTitleLower && item.title.trim().toLowerCase() === targetTitleLower))
+          ? applyPatch(item)
+          : item
+      )
+    );
+
+    if (
+      liveAdhocItem &&
+      liveAdhocItem.type === 'song' &&
+      (liveAdhocItem.sourceId === songId ||
+        liveAdhocItem.id === `live-song-${songId}` ||
+        (targetTitleLower && liveAdhocItem.title.trim().toLowerCase() === targetTitleLower))
+    ) {
+      setLiveAdhocItem((prev) => (prev ? applyPatch(prev) : prev));
     }
   };
 
@@ -2030,8 +2210,8 @@ const OperatorConsole: React.FC = () => {
   // =========================================================================
   // 66-BOOK OFFLINE SCRIPTURE ENGINE & JSON/XML BIBLE IMPORTER
   // =========================================================================
-  // Built-in Standard Bibles: KJV, NIV, NASB, Magandang Balita Bibliya 1901 (MBB 1901), ESV
-  const BUILTIN_TRANSLATIONS = useMemo(() => ['KJV', 'NIV', 'NASB', 'ESV', 'MBB 1901'], []);
+  // Built-in Standard Bibles: KJV, NIV, NASB, Magandang Balita Bibliya 1901 (MBB 1901), Tagalog Ang Biblia (TLAB 1905), ESV
+  const BUILTIN_TRANSLATIONS = useMemo(() => ['KJV', 'NIV', 'NASB', 'ESV', 'MBB 1901', 'TLAB 1905'], []);
 
   const allAvailableBiblesMap: Record<string, BibleVerse[]> = useMemo(() => {
     const map: Record<string, BibleVerse[]> = {};
@@ -2060,7 +2240,7 @@ const OperatorConsole: React.FC = () => {
       return;
     }
     if (
-      ['KJV', 'NIV', 'NASB', 'ESV', 'MBB 1901'].includes(selectedTranslation) &&
+      ['KJV', 'NIV', 'NASB', 'ESV', 'MBB 1901', 'TLAB 1905'].includes(selectedTranslation) &&
       (!customBibles[selectedTranslation] || !isBibleCanonicallyIndexed(customBibles[selectedTranslation]))
     ) {
       loadBuiltInBible(selectedTranslation).then((verses) => {
@@ -2142,7 +2322,7 @@ const OperatorConsole: React.FC = () => {
 
   // 1-Click Download & Offline Install of Full 31,102-Verse 66-Book Bible
   const handleInstallFullPublicBible = async (
-    edition: BuiltInBibleEdition | 'en_kjv' | 'en_niv' | 'en_nasb' | 'en_esv' | 'tl_abtag'
+    edition: BuiltInBibleEdition | 'en_kjv' | 'en_niv' | 'en_nasb' | 'en_esv' | 'tl_abtag' | 'tl_tlab1905'
   ) => {
     const meta = BIBLE_EDITIONS[edition as BuiltInBibleEdition] || BIBLE_EDITIONS.en_kjv;
     setIsDownloadingBible(true);
@@ -2237,22 +2417,54 @@ const OperatorConsole: React.FC = () => {
     setThemes((prev) => prev.filter((t) => t.id !== themeId));
   };
 
-  // Custom Media File Upload (Images / MP4 / WebM Motion Loops)
+  const isExternalFileDrag = (e: React.DragEvent) => {
+    const types = Array.from(e.dataTransfer?.types || []);
+    if (types.includes('application/x-freeworship-items')) return false;
+    return types.includes('Files') || (e.dataTransfer?.files?.length ?? 0) > 0;
+  };
+
+  // Custom Media File Import (Images & Videos across all supported formats)
+  const importMediaFiles = (files: FileList | File[]) => {
+    const newAssets: MediaAsset[] = [];
+    Array.from(files).forEach((file, idx) => {
+      const kind = detectMediaKind(file);
+      if (kind !== 'video' && kind !== 'image') return;
+      const url = createTypedObjectUrl(file);
+      newAssets.push({
+        id: `media-custom-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+        name: file.name.replace(/\.[^/.]+$/, ''),
+        category: 'Custom Upload',
+        type: kind === 'video' ? 'video' : 'image',
+        previewGradient: 'linear-gradient(135deg, #1e293b, #0f172a)',
+        mediaUrl: url,
+      });
+    });
+    if (newAssets.length === 0) return;
+    setMediaPool((prev) => [...newAssets, ...prev]);
+    applyBackgroundToActiveItem(newAssets[0].id);
+  };
+
+  // Custom Audio Track Import (for drag-and-drop onto Audio/Pad or Media tab)
+  const importAudioTrackFiles = (files: FileList | File[]) => {
+    const newTracks: AudioTrackItem[] = [];
+    Array.from(files).forEach((file, idx) => {
+      if (detectMediaKind(file) !== 'audio') return;
+      const url = createTypedObjectUrl(file);
+      newTracks.push({
+        id: `audio-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+        title: file.name.replace(/\.[^/.]+$/, ''),
+        category: 'Custom Audio',
+        url,
+      });
+    });
+    if (newTracks.length === 0) return;
+    setAudioTracks((prev) => [...newTracks, ...prev]);
+  };
+
   const handleMediaUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    const isVideo = file.type.startsWith('video/');
-    const newAsset: MediaAsset = {
-      id: `media-custom-${Date.now()}`,
-      name: file.name.replace(/\.[^/.]+$/, ''),
-      category: 'Custom Upload',
-      type: isVideo ? 'video' : 'image',
-      previewGradient: 'linear-gradient(135deg, #1e293b, #0f172a)',
-      mediaUrl: url,
-    };
-    setMediaPool((prev) => [newAsset, ...prev]);
-    applyBackgroundToActiveItem(newAsset.id);
+    if (e.target.files && e.target.files.length > 0) {
+      importMediaFiles(e.target.files);
+    }
     e.target.value = '';
   };
 
@@ -2320,12 +2532,19 @@ const OperatorConsole: React.FC = () => {
   const filteredSongs = useMemo(() => {
     let list = songs;
     if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
+      const q = searchQuery.trim().toLowerCase();
       list = songs.filter(
         (s) =>
           s.title.toLowerCase().includes(q) ||
           s.author.toLowerCase().includes(q) ||
           s.ccliNumber.toLowerCase().includes(q) ||
+          Boolean(s.accompanimentFileName?.toLowerCase().includes(q)) ||
+          (q.length >= 2 &&
+            Boolean(s.accompanimentAudioId) &&
+            ('accompaniment'.includes(q) || 'accomp'.includes(q) || 'track'.includes(q))) ||
+          (q.length >= 2 &&
+            Boolean(s.accompanimentCues?.length) &&
+            'rehearsed'.includes(q)) ||
           s.slides.some((sl) => sl.lines.join(' ').toLowerCase().includes(q))
       );
     }
@@ -2338,12 +2557,12 @@ const OperatorConsole: React.FC = () => {
 
   // Multi-Select & Song Preview Click Handlers (Supports CTRL + Click and Shift + Click range selection)
   const handleSongItemSelect = (songId: string, index: number, e: React.MouseEvent) => {
+    if (e.detail > 1) return;
+
     setPreviewScheduleItemId(null);
     setPreviewSongId(songId);
     setPreviewSlideIndex(0);
-    if (centerLayoutMode === 'live') {
-      setCenterLayoutMode('preview');
-    }
+    setCenterLayoutMode((prev) => (prev === 'live' ? 'preview' : prev));
 
     if (e.shiftKey && lastClickedSongIdx !== null) {
       const start = Math.min(lastClickedSongIdx, index);
@@ -4098,29 +4317,13 @@ const OperatorConsole: React.FC = () => {
                     type="button"
                     onClick={() => {
                       setOpenTopMenu(null);
-                      setCenterLayoutMode('side-by-side');
-                      setLeftTab('songs');
-                      setActiveTourTopic('essentials');
+                      setShowHowToUseModal(true);
                     }}
                     className="w-full px-3 py-1.5 flex items-center justify-between hover:bg-emerald-500/20 hover:text-emerald-300 text-left transition group font-bold"
                   >
                     <span className="flex items-center gap-2">
                       <Play className="w-3.5 h-3.5 text-emerald-400 fill-current" />
-                      <span>How to Use (Live App Tour + Voice)</span>
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOpenTopMenu(null);
-                      setShowHowToUseModal(true);
-                    }}
-                    className="w-full px-3 py-1.5 flex items-center justify-between hover:bg-amber-500/20 hover:text-amber-300 text-left transition group"
-                  >
-                    <span className="flex items-center gap-2">
-                      <BookOpen className="w-3.5 h-3.5 text-sky-400" />
-                      <span>Topic Live Tours &amp; Written Guide...</span>
+                      <span>Tours &amp; How to Use Guide...</span>
                     </span>
                   </button>
 
@@ -4248,6 +4451,43 @@ const OperatorConsole: React.FC = () => {
 
         {/* Right: Output Triggers, Remote Status & VS Code Layout Controls */}
         <div className="flex items-center gap-1 shrink-0">
+          {/* Subtle Low-Data Auto-Update Pill (never interrupts live projection) */}
+          {autoUpdateBanner && (
+            <button
+              type="button"
+              onClick={() => {
+                if (autoUpdateBanner.state === 'ready') {
+                  window.freeworshipDesktop?.relaunchApp?.();
+                } else {
+                  setShowWelcomeModal(true);
+                }
+              }}
+              className={`px-2 py-0.5 rounded text-[11px] font-bold border flex items-center gap-1 transition shadow-sm ${
+                autoUpdateBanner.state === 'ready'
+                  ? 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border-emerald-400/50 animate-pulse'
+                  : autoUpdateBanner.state === 'downloading'
+                  ? 'bg-sky-500/15 text-sky-300 border-sky-500/40'
+                  : 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border-amber-400/50'
+              }`}
+              title={
+                autoUpdateBanner.state === 'ready'
+                  ? `Lightweight update v${autoUpdateBanner.version} downloaded — click to restart & apply (or it applies automatically next launch)`
+                  : autoUpdateBanner.state === 'downloading'
+                  ? autoUpdateBanner.message || 'Downloading lightweight update...'
+                  : `Desktop update v${autoUpdateBanner.version} available — click to review before downloading`
+              }
+            >
+              <Download className="w-3 h-3 shrink-0" />
+              <span className="hidden md:inline">
+                {autoUpdateBanner.state === 'ready'
+                  ? `Restart for v${autoUpdateBanner.version}`
+                  : autoUpdateBanner.state === 'downloading'
+                  ? `Updating ${autoUpdateBanner.percent ?? 0}%`
+                  : `Update v${autoUpdateBanner.version}`}
+              </span>
+            </button>
+          )}
+
           {/* Quick 2nd Screen Launcher */}
           <button
             data-tour="pc-screens"
@@ -4432,6 +4672,22 @@ const OperatorConsole: React.FC = () => {
             </button>
             <button
               onClick={() => setLeftTab('media')}
+              onDragOver={(e) => {
+                if (!isExternalFileDrag(e)) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'copy';
+                if (leftTab !== 'media') setLeftTab('media');
+              }}
+              onDrop={(e) => {
+                if (!isExternalFileDrag(e)) return;
+                e.preventDefault();
+                e.stopPropagation();
+                setLeftTab('media');
+                if (e.dataTransfer.files?.length) {
+                  importMediaFiles(e.dataTransfer.files);
+                  importAudioTrackFiles(e.dataTransfer.files);
+                }
+              }}
               className={`py-2 px-1 rounded-lg text-[11px] font-bold flex flex-col items-center gap-1 transition ${
                 leftTab === 'media'
                   ? 'bg-amber-500 text-black shadow'
@@ -4443,6 +4699,21 @@ const OperatorConsole: React.FC = () => {
             </button>
             <button
               onClick={() => setLeftTab('audio')}
+              onDragOver={(e) => {
+                if (!isExternalFileDrag(e)) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'copy';
+                if (leftTab !== 'audio') setLeftTab('audio');
+              }}
+              onDrop={(e) => {
+                if (!isExternalFileDrag(e)) return;
+                e.preventDefault();
+                e.stopPropagation();
+                setLeftTab('audio');
+                if (e.dataTransfer.files?.length) {
+                  importAudioTrackFiles(e.dataTransfer.files);
+                }
+              }}
               className={`py-2 px-1 rounded-lg text-[11px] font-bold flex flex-col items-center gap-1 transition ${
                 leftTab === 'audio'
                   ? 'bg-amber-500 text-black shadow'
@@ -4563,7 +4834,8 @@ const OperatorConsole: React.FC = () => {
                         );
                       }}
                       onClick={(e) => handleSongItemSelect(song.id, idx, e)}
-                      onDoubleClick={() => showSongOnLiveDirectly(song, 0)}
+                      onDoubleClick={() => showSongOnLiveDirectly(song, 0, true)}
+                      title="Click to inspect in Preview • Double-click to Project Live"
                       onContextMenu={(e) => {
                         e.preventDefault();
                         if (!selectedSongIds.includes(song.id)) {
@@ -4599,36 +4871,48 @@ const OperatorConsole: React.FC = () => {
                         </span>
                       </div>
 
-                      <div
-                        className="flex flex-col gap-1.5 mt-2.5 pt-2 border-t border-booth-800"
-                        onClick={(e) => e.stopPropagation()}
-                      >
+                      <div className="flex flex-col gap-1.5 mt-2.5 pt-2 border-t border-booth-800">
                         <div className="flex items-center justify-between gap-1.5">
                           <span className="text-[10px] text-slate-400 truncate">
                             {song.slides.length} slides • CCLI #{song.ccliNumber || 'N/A'}
                           </span>
-                          <div className="flex items-center gap-1 shrink-0">
+                          <div
+                            className="flex items-center gap-1 shrink-0"
+                            onClick={(e) => e.stopPropagation()}
+                            onDoubleClick={(e) => e.stopPropagation()}
+                          >
+                            <button
+                              type="button"
+                              data-tour={idx === 0 ? 'pc-song-accomp-btn' : undefined}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setAccompanimentModalSongId(song.id);
+                              }}
+                              className={`px-1.5 py-0.5 rounded border text-[10px] font-bold flex items-center gap-1 whitespace-nowrap transition ${
+                                song.accompanimentAudioId
+                                  ? 'bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 border-emerald-500/50'
+                                  : 'bg-booth-850 hover:bg-booth-700 text-amber-300 border-booth-700'
+                              }`}
+                              title={
+                                song.accompanimentAudioId
+                                  ? `Open Accompaniment & Rehearsal (${song.accompanimentFileName || 'Track attached'}${song.accompanimentCues?.length ? ` • ${song.accompanimentCues.length} cues` : ''})`
+                                  : 'Open Accompaniment & Rehearsal Studio for this song'
+                              }
+                            >
+                              <Music className="w-3 h-3 shrink-0" />
+                              <span>Accomp</span>
+                              {song.accompanimentCues && song.accompanimentCues.length > 0 && (
+                                <span className="px-1 rounded bg-emerald-500/20 text-[9px] font-mono">
+                                  {song.accompanimentCues.length}
+                                </span>
+                              )}
+                            </button>
                             <button
                               onClick={() => requestDeleteSongs([song.id])}
                               className="p-1 rounded bg-booth-850 hover:bg-red-950 text-slate-400 hover:text-red-400 border border-booth-700"
                               title="Delete Song"
                             >
                               <Trash2 className="w-3 h-3" />
-                            </button>
-                            <button
-                              onClick={() => {
-                                const xml = exportSongToOpenLyricsXml(song);
-                                const safeTitle = song.title.replace(/[^a-z0-9_-]+/gi, '_');
-                                downloadTextFile(
-                                  `${safeTitle}.xml`,
-                                  xml,
-                                  'application/xml;charset=utf-8'
-                                );
-                              }}
-                              className="p-1 rounded bg-booth-850 hover:bg-booth-700 text-emerald-300 border border-booth-700"
-                              title="Export this song as OpenLyrics (.xml)"
-                            >
-                              <Download className="w-3 h-3" />
                             </button>
                             <button
                               onClick={() => exportSongToPptx(song, activeTheme)}
@@ -4650,7 +4934,11 @@ const OperatorConsole: React.FC = () => {
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-1">
+                        <div
+                          className="grid grid-cols-3 gap-1"
+                          onClick={(e) => e.stopPropagation()}
+                          onDoubleClick={(e) => e.stopPropagation()}
+                        >
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
@@ -4802,20 +5090,61 @@ const OperatorConsole: React.FC = () => {
 
           {/* TAB 3: MEDIA POOL (Motion Backgrounds, Video/Image Upload, Default Logo Selection) */}
           {leftTab === 'media' && (
-            <div className="flex-1 flex flex-col min-h-0 p-3 gap-2.5">
+            <div
+              data-tour="pc-media-dropzone"
+              className={`flex-1 flex flex-col min-h-0 p-3 gap-2.5 transition ${
+                isDraggingOverMedia
+                  ? 'bg-amber-950/15 ring-2 ring-inset ring-amber-400/70'
+                  : ''
+              }`}
+              onDragEnter={(e) => {
+                if (!isExternalFileDrag(e)) return;
+                e.preventDefault();
+                e.stopPropagation();
+                setIsDraggingOverMedia(true);
+              }}
+              onDragOver={(e) => {
+                if (!isExternalFileDrag(e)) return;
+                e.preventDefault();
+                e.stopPropagation();
+                e.dataTransfer.dropEffect = 'copy';
+                if (!isDraggingOverMedia) setIsDraggingOverMedia(true);
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  setIsDraggingOverMedia(false);
+                }
+              }}
+              onDrop={(e) => {
+                if (!isExternalFileDrag(e)) return;
+                e.preventDefault();
+                e.stopPropagation();
+                setIsDraggingOverMedia(false);
+                if (e.dataTransfer.files?.length) {
+                  importMediaFiles(e.dataTransfer.files);
+                  importAudioTrackFiles(e.dataTransfer.files);
+                }
+              }}
+            >
+              {isDraggingOverMedia && (
+                <div className="px-3 py-2 rounded-xl border-2 border-dashed border-amber-400 bg-amber-500/10 text-center text-xs font-bold text-amber-300 shrink-0">
+                  Drop Images or Videos to Import
+                </div>
+              )}
               <div className="flex items-center justify-between">
                 <div>
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200">
                     Motion Loops, Backgrounds & Logo
                   </h4>
                   <p className="text-[10px] text-slate-400">
-                    Click to apply • Star to set Default Logo ([L]) • Right-click/Drag
+                    Drag & drop images/videos • Click to apply • Star for Logo
                   </p>
                 </div>
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/*,video/mp4,video/webm,video/quicktime"
+                  accept={MEDIA_POOL_ACCEPT}
+                  multiple
                   onChange={handleMediaUpload}
                   className="hidden"
                 />
@@ -4978,11 +5307,50 @@ const OperatorConsole: React.FC = () => {
 
           {/* TAB 4: AUDIO TRACKS & CATHEDRAL AMBIENT WORSHIP PADS */}
           {leftTab === 'audio' && (
-            <div className="flex-1 flex flex-col min-h-0 p-3 overflow-y-auto">
+            <div
+              className={`flex-1 flex flex-col min-h-0 p-3 gap-2.5 overflow-y-auto transition ${
+                isDraggingOverAudio
+                  ? 'bg-sky-950/15 ring-2 ring-inset ring-sky-400/70'
+                  : ''
+              }`}
+              onDragEnter={(e) => {
+                if (!isExternalFileDrag(e)) return;
+                e.preventDefault();
+                setIsDraggingOverAudio(true);
+              }}
+              onDragOver={(e) => {
+                if (!isExternalFileDrag(e)) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'copy';
+                if (!isDraggingOverAudio) setIsDraggingOverAudio(true);
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  setIsDraggingOverAudio(false);
+                }
+              }}
+              onDrop={(e) => {
+                if (!isExternalFileDrag(e)) return;
+                e.preventDefault();
+                e.stopPropagation();
+                setIsDraggingOverAudio(false);
+                if (e.dataTransfer.files?.length) {
+                  importAudioTrackFiles(e.dataTransfer.files);
+                  importMediaFiles(e.dataTransfer.files);
+                }
+              }}
+            >
+              {isDraggingOverAudio && (
+                <div className="px-3 py-2 rounded-xl border-2 border-dashed border-sky-400 bg-sky-500/10 text-center text-xs font-bold text-sky-300 shrink-0">
+                  Drop Audio Files (.mp3, .wav, .aac, .m4a, .flac) to Import
+                </div>
+              )}
               <AudioPadDeck
                 activeSongKey={effectiveActiveSongKey}
                 tracks={audioTracks}
                 selectedTrackIds={selectedAudioIds}
+                isExternalDragging={isDraggingOverAudio}
+                onImportFiles={importAudioTrackFiles}
                 onSelectTrack={handleAudioItemSelect}
                 onTrackContextMenu={(track, idx, e) => {
                   e.preventDefault();
@@ -5202,7 +5570,7 @@ const OperatorConsole: React.FC = () => {
                 <input
                   ref={customLogoInputRef}
                   type="file"
-                  accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif"
+                  accept={IMAGE_FILE_ACCEPT}
                   onChange={handleCustomLogoUpload}
                   className="hidden"
                 />
@@ -5264,7 +5632,7 @@ const OperatorConsole: React.FC = () => {
                           Upload Custom Logo File
                         </p>
                         <p className="text-[10px] text-slate-400">
-                          PNG, JPG, SVG, or WEBP with transparency
+                          JPG, JPEG, PNG, GIF, WEBP, or SVG
                         </p>
                       </div>
                     </div>
@@ -5925,6 +6293,28 @@ const OperatorConsole: React.FC = () => {
         />
       )}
 
+      {accompanimentModalSong && (
+        <AccompanimentRehearsalModal
+          song={accompanimentModalSong}
+          isTourActive={Boolean(activeTourTopic)}
+          onClose={() => setAccompanimentModalSongId(null)}
+          onUpdateAccompaniment={handleUpdateSongAccompaniment}
+          onProjectSlideLive={(targetSong, slideIdx) => {
+            if (
+              activeItem &&
+              (activeItem.sourceId === targetSong.id ||
+                activeItem.id === `live-song-${targetSong.id}`)
+            ) {
+              setActiveSlideIndex(
+                Math.max(0, Math.min(slideIdx, Math.max(0, activeItem.slides.length - 1)))
+              );
+            } else {
+              showSongOnLiveDirectly(targetSong, slideIdx, false);
+            }
+          }}
+        />
+      )}
+
       {/* Right-Click Context Menu for Multi-Selected Songs, Bible Verses, Media, and Audio */}
       {contextMenu && (
         <div
@@ -6239,10 +6629,27 @@ const OperatorConsole: React.FC = () => {
           if (!stepId.startsWith('mob-') || stepId === 'mob-01') {
             setLanRemoteModalOpen(false);
           }
+          if (!stepId.startsWith('acc-') || stepId === 'acc-01' || stepId === 'acc-06') {
+            setAccompanimentModalSongId(null);
+          }
 
           if (stepId === 'pc-05' || stepId === 'pc-06' || stepId.startsWith('song-')) {
             setLeftTab('songs');
-          } else if (stepId.startsWith('bib-')) {
+          } else if (stepId === 'acc-01') {
+            setSearchQuery('');
+            setLeftTab('songs');
+          } else if (
+            stepId === 'acc-02' ||
+            stepId === 'acc-03' ||
+            stepId === 'acc-04' ||
+            stepId === 'acc-05'
+          ) {
+            setLeftTab('songs');
+            const targetSongId = filteredSongs[0]?.id || songs[0]?.id || null;
+            if (targetSongId) setAccompanimentModalSongId(targetSongId);
+          } else if (stepId === 'acc-06') {
+            setLeftTab('media');
+          } else if (stepId.startsWith('bib-') || stepId.startsWith('dual-')) {
             setLeftTab('scripture');
           } else if (stepId === 'med-01' || stepId === 'med-02') {
             setLeftTab('media');
@@ -6281,10 +6688,12 @@ const OperatorConsole: React.FC = () => {
               setActiveTourTopic(null);
               setDisplaySettingsOpen(false);
               setLanRemoteModalOpen(false);
+              setAccompanimentModalSongId(null);
             }}
             onOpenWrittenGuide={() => {
               setDisplaySettingsOpen(false);
               setLanRemoteModalOpen(false);
+              setAccompanimentModalSongId(null);
               setShowHowToUseModal(true);
             }}
           />

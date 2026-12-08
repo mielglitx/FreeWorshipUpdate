@@ -28,19 +28,22 @@ if (!token) {
 
 const REPO_OWNER = 'mielglitx';
 const REPO_NAME = 'FreeWorshipUpdate';
-const TAG_NAME = 'v1.1.11';
-const RELEASE_TITLE = 'FreeWorship v1.1.11 - Smart LAN IP Detection & Interactive QR Adapter Selector';
+const TAG_NAME = 'v1.1.12';
+const RELEASE_TITLE = 'FreeWorship v1.1.12 - Accompaniment & Rehearsal Studio, TLAB 1905 Bible, Drag-Drop Media & Unified Tour Center';
 
-const RELEASE_BODY = `## FreeWorship v1.1.11 Update
+const RELEASE_BODY = `## FreeWorship v1.1.12 Update
 
 ### 🚀 Highlights & Improvements
-- **Smart Physical LAN IP Detection**: Automatically filters out VPN and virtual adapters (e.g. \`NordLynx\` \`10.5.0.2\`, \`WireGuard\`, \`Tailscale\`, \`Hyper-V\`, \`WSL\`, \`Docker\`, \`00:00:00:00:00:00\` MAC, and \`169.254.x.x\`) so all QR codes and remote URLs prioritize your real Wi-Fi / Ethernet IP.
-- **Interactive Multi-Adapter QR Selector**: Shows adapter names (\`Wi-Fi\`, \`Ethernet\`) in **Mobile / QR** and lets you click any active LAN IP to switch the QR codes when both Ethernet and Wi-Fi are connected.
+- **Accompaniment & Rehearsal Studio**: Open **Accomp** straight from any song card in the Song List to attach or drag-drop audio (\`.mp3\`, \`.wav\`, \`.aac\`, \`.m4a\`, \`.flac\`), record cue timestamps with \`Space\` / \`→\`, auto-shift slides during **Rehearsed** playback with \`±0.5s\` fine-tuning, and practice privately or toggle live projection.
+- **TLAB 1905 Offline 66-Book Bible & Dual Bible Tour**: Added pre-bundled **Tagalog: Ang Biblia (1905)** (31,088 verses across all 66 books) alongside KJV, NIV, NASB, ESV, and MBB 1901, plus an animated **Dual Bible Display** video tour and live voice walkthrough.
+- **Expanded Media Formats & Drag-and-Drop Importing**: Unified support & drag-drop importing for Audio (\`.mp3\`, \`.wav\`, \`.aac\`, \`.m4a\`, \`.flac\`), Video (\`.mp4\`, \`.mov\`, \`.mkv\`, \`.avi\`, \`.webm\`), and Images (\`.jpg/.jpeg\`, \`.png\`, \`.gif\`, \`.webp\`, \`.svg\`).
+- **Song List Workflow & Unified Tour Center**: Single-click opens Preview, double-click moves directly to Live View; removed per-song \`.xml\` button; and unified all video and voice tours inside **Help > Tours & How to Use Guide...**.
+- **Low-Data Silent Background Auto-Updater**: Uses conditional \`HTTP 304\` ETag checks and verified lightweight web patches without disturbing live worship services.
 
 ### 📥 Direct Downloads
-- **Windows Setup Installer**: [FreeWorship-Studio-Setup-1.1.11.exe](https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.11/FreeWorship-Studio-Setup-1.1.11.exe)
-- **Windows Portable**: [FreeWorship-Studio-Portable-1.1.11.exe](https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.11/FreeWorship-Studio-Portable-1.1.11.exe)
-- **Android Remote APK**: [FreeWorship-StageController.apk](https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.11/FreeWorship-StageController.apk)
+- **Windows Setup Installer**: [FreeWorship-Studio-Setup-1.1.12.exe](https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.12/FreeWorship-Studio-Setup-1.1.12.exe)
+- **Windows Portable**: [FreeWorship-Studio-Portable-1.1.12.exe](https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.12/FreeWorship-Studio-Portable-1.1.12.exe)
+- **Android Remote APK**: [FreeWorship-StageController.apk](https://github.com/mielglitx/FreeWorshipUpdate/releases/download/v1.1.12/FreeWorship-StageController.apk)
 `;
 
 function request(options, data) {
@@ -188,19 +191,24 @@ async function main() {
   const existingAssets = release.assets || [];
   const filesToUpload = [
     {
-      filePath: path.resolve(__dirname, '../release/FreeWorship Studio-Setup-1.1.11.exe'),
-      name: 'FreeWorship-Studio-Setup-1.1.11.exe',
+      filePath: path.resolve(__dirname, '../release/FreeWorship Studio-Setup-1.1.12.exe'),
+      name: 'FreeWorship-Studio-Setup-1.1.12.exe',
       contentType: 'application/vnd.microsoft.portable-executable',
     },
     {
-      filePath: path.resolve(__dirname, '../release/FreeWorship Studio-Portable-1.1.11.exe'),
-      name: 'FreeWorship-Studio-Portable-1.1.11.exe',
+      filePath: path.resolve(__dirname, '../release/FreeWorship Studio-Portable-1.1.12.exe'),
+      name: 'FreeWorship-Studio-Portable-1.1.12.exe',
       contentType: 'application/vnd.microsoft.portable-executable',
     },
     {
       filePath: path.resolve(__dirname, '../public/FreeWorship-StageController.apk'),
       name: 'FreeWorship-StageController.apk',
       contentType: 'application/vnd.android.package-archive',
+    },
+    {
+      filePath: path.resolve(__dirname, `../release/FreeWorship-WebPatch-${TAG_NAME.replace(/^v/i, '')}.zip`),
+      name: `FreeWorship-WebPatch-${TAG_NAME.replace(/^v/i, '')}.zip`,
+      contentType: 'application/zip',
     },
   ];
 
